@@ -5,42 +5,43 @@
 --  GITHUB:           https://github.com/PyCoder-Gabryl
 --  LICENSE:          Apache License 2.0
 --  ============================================================================
---  DESCRIPTION:      Implementacja czystych funkcji poziomów logowania w SPARK.
+--  DESCRIPTION:      Czysta logika poziomów logowania weryfikowana przez SPARK.
+--                    Odpowiada za filtrowanie progowe oraz konwersję poziomów
+--                    na stałowymiarowe etykiety tekstowe bez alokacji sterty.
 --  ============================================================================
---  PATH:             src/core/chronada-levels.adb
+--  PATH:             src/core/chronada-levels.ads
 --  CREATED:          2026-12-16
 --  ============================================================================
 
-package body ChronAda.Levels is
+package ChronAda.Levels is
    pragma SPARK_Mode (On);
 
    --  =========================================================================
-   --  IMPLEMENTACJA PRYWATNA
+   --  SEKCJA DEFINICJI
    --  =========================================================================
 
-   function To_Label (Level : in Level_Type) return Label_String is
-   begin
-      case Level is
-         when Level_Trace =>
-            return "[TRACE]";
-         when Level_Debug =>
-            return "[DEBUG]";
-         when Level_Info =>
-            return "[INFO ]";
-         when Level_Warn =>
-            return "[WARN ]";
-         when Level_Error =>
-            return "[ERROR]";
-         when Level_Critical =>
-            return "[CRIT ]";
-      end case;
-   end To_Label;
+   --  Stała długość etykiety gwarantuje równe kolumny w logach
+   --  oraz brak dynamicznych alokacji pamięci na stercie.
+   subtype Label_String is String (1 .. 7);
 
+   --  =========================================================================
+   --  PUBLICZNY INTERFEJS
+   --  =========================================================================
+
+   --  Zwraca wyrównaną etykietę tekstową dla podanego poziomu ważności.
+   function To_Label (Level : in Level_Type) return Label_String
+     with
+       Post => To_Label'Result'First = 1
+         and then To_Label'Result'Last = 7
+         and then To_Label'Result (1) = '['
+         and then To_Label'Result (7) = ']';
+
+   --  Sprawdza, czy komunikat o poziomie Message_Level powinien zostać zapisany
+   --  przy aktywnym progu Min_Level.
    function Should_Log
      (Message_Level : in Level_Type;
-      Min_Level     : in Level_Type) return Boolean is
-   begin
-      return Message_Level >= Min_Level;
-   end Should_Log;
+      Min_Level     : in Level_Type) return Boolean
+     with
+       Post => Should_Log'Result = (Message_Level >= Min_Level);
 
 end ChronAda.Levels;

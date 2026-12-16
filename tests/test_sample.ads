@@ -5,84 +5,21 @@
 --  GITHUB:           https://github.com/PyCoder-Gabryl
 --  LICENSE:          Apache License 2.0
 --  ============================================================================
---  DESCRIPTION:      Wzorcowy przypadek testowy AUnit dla Chron_ada (specyfikacja).
+--  DESCRIPTION:      Przypadek testowy AUnit dla rdzenia ChronAda (specyfikacja).
 --  ============================================================================
 --  PATH:             tests/test_sample.ads
 --  CREATED:          2026-12-16
 --  ============================================================================
 
-with AUnit.Assertions;
-with ChronAda;
-with ChronAda.Levels;
+with AUnit;
+with AUnit.Test_Cases;
 
-package body Test_Sample is
+package Test_Sample is
 
-   use type ChronAda.Level_Type;
+   type Test_Case is new AUnit.Test_Cases.Test_Case with null record;
 
-   procedure Test_Levels_Ordering (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      pragma Unreferenced (T);
-   begin
-      AUnit.Assertions.Assert
-        (ChronAda.Levels.Should_Log (ChronAda.Level_Error, ChronAda.Level_Info),
-         "Poziom Error powinien przejsc przy progu Info");
-      AUnit.Assertions.Assert
-        (not ChronAda.Levels.Should_Log (ChronAda.Level_Debug, ChronAda.Level_Info),
-         "Poziom Debug nie powinien przejsc przy progu Info");
-      AUnit.Assertions.Assert
-        (ChronAda.Level_Fatal = ChronAda.Level_Critical,
-         "Alias Level_Fatal musi byc rowny Level_Critical");
-   end Test_Levels_Ordering;
+   overriding procedure Register_Tests (T : in out Test_Case);
 
-   procedure Test_Level_Labels (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      pragma Unreferenced (T);
-   begin
-      AUnit.Assertions.Assert
-        (ChronAda.Levels.To_Label (ChronAda.Level_Trace) = "[TRACE]",
-         "Niepoprawna etykieta Trace");
-      AUnit.Assertions.Assert
-        (ChronAda.Levels.To_Label (ChronAda.Level_Info) = "[INFO ]",
-         "Niepoprawna etykieta Info");
-      AUnit.Assertions.Assert
-        (ChronAda.Levels.To_Label (ChronAda.Level_Critical) = "[CRIT ]",
-         "Niepoprawna etykieta Critical");
-   end Test_Level_Labels;
-
-   procedure Test_Console_Session (T : in out AUnit.Test_Cases.Test_Case'Class) is
-      pragma Unreferenced (T);
-   begin
-      ChronAda.Init
-        (Log_Dir    => "",
-         Min_Level  => ChronAda.Level_Warn,
-         Use_Colors => False);
-
-      AUnit.Assertions.Assert
-        (ChronAda.Current_Level = ChronAda.Level_Warn,
-         "Niepoprawny prog poczatkowy po Init");
-
-      ChronAda.Set_Level (ChronAda.Level_Error);
-      AUnit.Assertions.Assert
-        (ChronAda.Current_Level = ChronAda.Level_Error,
-         "Niepoprawny prog po Set_Level");
-
-      --  Komunikat ponizej progu Error powinien zostac cicho odfiltrowany.
-      ChronAda.Info ("Ten komunikat nie powinien sie pojawic");
-      ChronAda.Shutdown;
-   end Test_Console_Session;
-
-   procedure Register_Tests (T : in out Test_Case) is
-   begin
-      AUnit.Test_Cases.Registration.Register_Routine
-        (T, Test_Levels_Ordering'Access, "Filtrowanie i hierarchia poziomow");
-      AUnit.Test_Cases.Registration.Register_Routine
-        (T, Test_Level_Labels'Access, "Formatowanie etykiet poziomow");
-      AUnit.Test_Cases.Registration.Register_Routine
-        (T, Test_Console_Session'Access, "Inicjalizacja sesji i zmiana progu");
-   end Register_Tests;
-
-   function Name (T : Test_Case) return AUnit.Message_String is
-      pragma Unreferenced (T);
-   begin
-      return AUnit.Format ("ChronAda.Core_Tests");
-   end Name;
+   overriding function Name (T : Test_Case) return AUnit.Message_String;
 
 end Test_Sample;

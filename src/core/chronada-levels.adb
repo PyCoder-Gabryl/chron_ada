@@ -5,40 +5,42 @@
 --  GITHUB:           https://github.com/PyCoder-Gabryl
 --  LICENSE:          Apache License 2.0
 --  ============================================================================
---  DESCRIPTION:      Wewnętrzny sterownik wejścia/wyjścia dla ChronAda.
---                    Zarządza kolorowym wypisem na terminal, tworzeniem
---                    struktury katalogów logs/YYYY/MM/DD/, zapisem pliku sesji
---                    oraz bezpieczną synchronizacją wielowątkową.
+--  DESCRIPTION:      Implementacja czystych funkcji poziomów logowania w SPARK.
 --  ============================================================================
---  PATH:             src/driver/chronada-io.ads
+--  PATH:             src/core/chronada-levels.adb
 --  CREATED:          2026-12-16
 --  ============================================================================
 
-package ChronAda.IO is
-   pragma SPARK_Mode (Off);
+package body ChronAda.Levels is
+   pragma SPARK_Mode (On);
 
    --  =========================================================================
-   --  PUBLICZNY INTERFEJS
+   --  IMPLEMENTACJA PRYWATNA
    --  =========================================================================
 
-   --  Otwiera nową sesję loggera (zamykając ewentualną poprzednią).
-   procedure Open_Session
-     (Log_Dir    : in String;
-      Min_Level  : in Level_Type;
-      Use_Colors : in Boolean);
+   function To_Label (Level : in Level_Type) return Label_String is
+   begin
+      case Level is
+         when Level_Trace =>
+            return "[TRACE]";
+         when Level_Debug =>
+            return "[DEBUG]";
+         when Level_Info =>
+            return "[INFO ]";
+         when Level_Warn =>
+            return "[WARN ]";
+         when Level_Error =>
+            return "[ERROR]";
+         when Level_Critical =>
+            return "[CRIT ]";
+      end case;
+   end To_Label;
 
-   --  Zapisuje końcowy znacznik sesji i zamyka aktywny plik.
-   procedure Close_Session;
+   function Should_Log
+     (Message_Level : in Level_Type;
+      Min_Level     : in Level_Type) return Boolean is
+   begin
+      return Message_Level >= Min_Level;
+   end Should_Log;
 
-   --  Ustawia minimalny poziom filtrowania komunikatów.
-   procedure Set_Min_Level (Min_Level : in Level_Type);
-
-   --  Pobiera aktualny minimalny poziom filtrowania.
-   function Get_Min_Level return Level_Type;
-
-   --  Formatuje i wysyła pojedynczy wpis na terminal oraz do pliku sesji.
-   procedure Write_Entry
-     (Level   : in Level_Type;
-      Message : in String);
-
-end ChronAda.IO;
+end ChronAda.Levels;
