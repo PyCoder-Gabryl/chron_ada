@@ -23,7 +23,7 @@
 name = "chron_ada"
 description = "ChronAda Logger - biblioteka logowania dla Ada 2022"
 long-description = """
-Aplikacja w języku Ada 2022 ze SPARK i testami AUnit utworzona z szablonu.
+Modułowa biblioteka logowania w języku Ada 2022 ze wsparciem SPARK i testami AUnit.
 """
 version = "0.1.0"
 
@@ -32,7 +32,7 @@ maintainers = ["PyCoder Gabryl <pycoder.gabryl@gmail.com>"]
 maintainers-logins = ["PyCoder-Gabryl"]
 licenses = "Apache-2.0"
 website = "https://github.com/PyCoder-Gabryl/chron_ada"
-tags = ["ada", "application", "spark", "aunit", "toml"]
+tags = ["ada", "library", "logging", "spark", "aunit"]
 
 #  ============================================================================
 #  INTEGRACJA Z GNAT / GPRBUILD
