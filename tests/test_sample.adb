@@ -1,5 +1,5 @@
 --  ============================================================================
---  PROJECT:          Chron_ada Tests
+--  PROJECT:          ChronAda Logger Tests
 --  AUTHOR:           PyCoder Gabryl
 --  EMAIL:            pycoder.gabryl@gmail.com
 --  GITHUB:           https://github.com/PyCoder-Gabryl

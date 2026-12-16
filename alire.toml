@@ -1,5 +1,5 @@
 #  ==============================================================================
-#  PROJECT:          Chron_ada
+#  PROJECT:          ChronAda Logger
 #  AUTHOR:           PyCoder Gabryl
 #  EMAIL:            pycoder.gabryl@gmail.com
 #  GITHUB:           https://github.com/PyCoder-Gabryl
@@ -21,7 +21,7 @@
 #  ============================================================================
 
 name = "chron_ada"
-description = "Chron_ada CLI Application"
+description = "ChronAda Logger - biblioteka logowania dla Ada 2022"
 long-description = """
 Aplikacja w języku Ada 2022 ze SPARK i testami AUnit utworzona z szablonu.
 """

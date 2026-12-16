@@ -1,69 +1,312 @@
-# Roadmapa rozwoju — Ada Makefile Utils Framework (AMU)
+## Podsumowanie całej rozmowy + dokumentacja projektowa loggera
 
-> Dokument przedstawia zrealizowane etapy oraz potencjalne ścieżki badawczo-rozwojowe frameworka.
-> Przyszłe punkty stanowią otwarte propozycje architektoniczne, a nie sztywne zobowiązania terminowe.
+Poniżej znajdziesz kompletny materiał, na którym możesz opierać implementację:
 
----
+1. **Podsumowanie ustaleń** z całej rozmowy
+2. **Szczegółowa dokumentacja projektowa** (jak ma działać)
+3. **Roadmapa prac** – od najprostszej wersji do docelowej
+4. **Cykl rozwoju** i kolejne fazy
 
-## 🏁 Kamienie milowe zrealizowane
+# 1. Podsumowanie ustaleń z rozmowy
 
-- [x] **m0 (v1.0.0) — Geneza modularnego Makefile (projekt Teneb):**
-  Rozbicie monolitu na moduły 01..05.mk, standard stylu 3-spacjowego, uprząż AUnit,
-  podstawowe dowodzenie SPARK L1-L3, pomiar pokrycia GNATcov i Git workflow.
-- [x] **m1 (v2.0.0) — Architektura dystrybucyjna i dwujęzyczność:**
-  Wydzielenie niezależnego repozytorium, podział na AMU Builder i AMU Engine,
-  pełna parzystość pl/ i en/, obsługa profili Program (CLI) vs Biblioteka (Library),
-  kwartet pragm .adc, modularny system zrzutów kontekstu dla AI (14 wariantów).
-- [x] **m2 (v2.1.0) — Inteligentne aktualizacje i ekosystem:**
-  Konfiguracja amu-config.toml, nieblokujący check aktualizacji w tle,
-  obsługa plików CHANGELOG, ochrona przed niekompatybilnym skokiem MAJOR,
-  szablon CI/CD GitHub Actions (.github/workflows/ci.yml) oraz CLI amu.
-- [x] **m3 (v2.2.0) — Autotesty, audyt modyfikacji i ujednolicenie:**
-  Cel make amu-self-test w Engine z detekcją zmian lokalnych programisty,
-  kompleksowy amu-self-test.sh Buildera (Program + Biblioteka), przewodnik amu-workhelp,
-  kolorystyczne wyróżnienie Buildera (czerwony), Engine (zielony) i CLI (błękitny).
 
----
+| Temat                  | Decyzja                                                                |
+| ---------------------- | ---------------------------------------------------------------------- |
+| Język / dystrybucja   | Ada, biblioteka na GitHubie + docelowo Alire                           |
+| Poziomy                | TRACE, DEBUG, INFO, WARN, ERROR,**CRITICAL**(alias FATAL)              |
+| Własne poziomy        | Opcjonalne, kilka naraz, każdy na osobnej wartości numerycznej       |
+| Gałęzie / hierarchia | Nazwy z kropkami (`App.Network`), dziedziczenie poziomów              |
+| Structured logging     | Tak – kontekst klucz-wartość                                        |
+| Formaty plików        | `json`,`plain`,`fmd`– dowolna kombinacja                              |
+| Pliki per poziom       | Konfigurowalne (`split_by_level`)                                      |
+| Struktura katalogów   | `logs/YYYY/MM/DD/`                                                     |
+| Start programu         | Nowy plik**lub**dopisywanie do dziennego – konfigurowalne             |
+| Rotacja                | Po rozmiarze i/lub dacie                                               |
+| Retencja               | Kasowanie lub archiwizacja do`.tgz`– wszystko w configu               |
+| Sinki                  | Console, File, Memory, Null (Network w przyszłości)                  |
+| Kolory                 | Tylko w konsoli                                                        |
+| Verbose                | Globalnie / per gałąź / per komunikat – wzbogaca automatyczne pola |
+| Throttling + limiter   | Tak, z podsumowaniami pominiętych wiadomości                         |
+| Dane wrażliwe         | Oznaczanie pól + maskowanie                                           |
+| Tryby                  | `dev`,`test`,`prod`,`simulation_prod`                                  |
+| Wyciszanie             | Per gałąź +`Focus`na jeden moduł + jednorazowe powiadomienie       |
+| Sesje                  | `SESSION START`/ \`SESSION END (clean                                  |
+| Statystyki             | O samym loggerze (liczniki, gałęzie, throttling…)                   |
+| Wielowątkowość      | Tak – thread-safe                                                     |
+| Konfiguracja           | TOML + gotowe szablony                                                 |
+| Testy                  | Memory\_Sink + asercje (`Contains`,`Count`…)                          |
+| Budowa                 | Od prostego rdzenia, potem kolejne warstwy                             |
 
-## 🧭 Potencjalne ścieżki badawczo-rozwojowe (Eksploracja)
+# 2. Dokumentacja projektowa – jak ma działać logger
 
-### Ścieżka A: Integracja ze środowiskami IDE (`make ide-setup`)
-- **Cel:** Generowanie gotowych konfiguracji uruchomieniowych XML dla JetBrains (IntelliJ IDEA)
-  oraz launch.json dla VS Code.
-- **Wartość:** Natychmiastowa gotowość debugowania przez LLDB na macOS ARM64 / GDB na Linuxie
-  bez ręcznego konfigurowania ścieżek SDK i flag środowiskowych.
+## 2.1 Cele biblioteki
 
-### Ścieżka B: Profil kompilacji `sanitized` (AddressSanitizer / UBSan)
-- **Cel:** Czwarty profil budowania obok debug, release i validation w GPRbuild.
-- **Wartość:** Automatyczne wykrywanie wycieków pamięci, podwójnych zwolnień (double free)
-  i użycia po zwolnieniu (use-after-free) w kodzie wychodzącym poza SPARK (wskaźniki access, C bindings).
+* Łatwy w użyciu w małych i dużych projektach Ada
+* Wysoce konfigurowalny
+* Modułowy i rozwijalny
+* Bezpieczny wielowątkowo
+* Wydajny przy dużym natężeniu logów
+* Przyjazny zarówno człowiekowi (konsola), jak i analizie (JSON + DuckDB)
 
-### Ścieżka C: Archetypy dziedzinowe projektów („Flavors”)
-- **Cel:** Opcjonalny wybór szablonu startowego w setup-project:
-  1. Fundament uniwersalny (obecny)
-  2. Aplikacja CLI (wbudowany parser argumentów Ada.Command_Line / GNAT.Command_Line)
-  3. Aplikacja TUI ANSI (sterownik sekwencji escape, pozycjonowanie kursora, bufor ekranu)
-  4. Czysta domena SPARK (rygorystyczne algorytmy matematyczne, zero I/O)
+## 2.2 Podstawowe pojęcia
 
-### Ścieżka D: Generator dokumentacji technicznej (`make doc`)
-- **Cel:** Automatyczna ekstrakcja komentarzy ze specyfikacji pakietów (.ads) do HTML/Markdown.
-- **Wartość:** Generowanie statycznej strony dokumentacji API projektu w doc/html/ bez zewnętrznych narzędzi.
+**Logger** – obiekt (lub globalny interfejs), przez który wysyła się komunikaty.
+**Gałąź (named logger)** – logger o nazwie hierarchicznej (`App.Database`).
+**Poziom** – TRACE … CRITICAL (+ własne).
+**Sink** – miejsce docelowe (konsola, plik, pamięć…).
+**Formatter** – sposób zamiany rekordu logu na tekst/JSON.
+**Kontekst** – mapa klucz → wartość dołączana do wiadomości.
+**Sesja** – jedno uruchomienie programu (oznaczona START/END).
 
-### Ścieżka E: Narzędzia pomiaru wydajności i mikrobenchmarki (`make bench`)
-- **Cel:** Dedykowany podkatalog bench/ oparty o zegar wysokiej rozdzielczości Ada.Real_Time.
-- **Wartość:** Precyzyjny pomiar nanosekund na operację dla algorytmów krytycznych czasowo
-  oraz raportowanie zysków z optymalizacji -O2/-gnatn względem trybu debug.
+## 2.3 Poziomy logowania
 
-### Ścieżka F: Weryfikacja publikacji w ekosystemie Alire (`make alr-check`)
-- **Cel:** Audyt kompletności skrzynki przed udostępnieniem w Alire Community Index.
-- **Wartość:** Walidacja tagów, licencji, zależności i wykonanie alr publish --dry-run.
+Tekst
 
----
+```
+TRACE < DEBUG < INFO < WARN < ERROR < CRITICAL
+```
 
-## ⚖️ Zasady kwalifikacji nowych funkcji
+* CRITICAL ma alias FATAL.
+* Użytkownik może dodać własne poziomy i umiejscowić je między istniejącymi.
 
-Każda propozycja przed wdrożeniem musi spełnić filtr inżynierski:
-1. **Zero narzutu na czas codziennego budowania** — narzędzia pomocnicze nie mogą spowalniać pętli make build / make test.
-2. **100% przenośności** — identyczne działanie na macOS, Linuxie i Windowsie.
-3. **Pełna parzystość PL / EN** — każda funkcja i komunikat musi posiadać symetryczne wsparcie w obu językach.
-4. **Zasada fail-safe** — brak narzędzia opcjonalnego (np. fzf, zip, gnatcov) nie może blokować kompilacji ani testów.
+## 2.4 Gałęzie
+
+* Hierarchia przez kropki.
+* Poziom dziedziczony w dół, możliwy do nadpisania.
+* Możliwość wyciszenia całej gałęzi lub tylko wybranych poziomów.
+* Jednorazowe powiadomienie w logu o wyciszeniu / Focus.
+
+## 2.5 Structured logging + kontekst
+
+Ada
+
+```
+Log.Info ("Request finished",
+          ("status" => "200", "duration_ms" => "42", "user" => "42"));
+```
+
+Pola wrażliwe:
+
+Ada
+
+```
+Log.Info ("Login", Sensitive => ("token" => Token));
+```
+
+## 2.6 Sinki
+
+
+| Sink          | Opis                                  |
+| ------------- | ------------------------------------- |
+| Console\_Sink | Kolorowy, czytelny tekst              |
+| File\_Sink    | json / plain / fmd, rotacja, retencja |
+| Memory\_Sink  | Do testów i okna GUI                 |
+| Null\_Sink    | Całkowite wyciszenie                 |
+
+## 2.7 Formaty plików
+
+* **json** – JSON Lines (domyślny do analizy)
+* **plain** – zwykły tekst
+* **fmd** – ładniejszy tekst (czytelny dla człowieka)
+
+Można włączyć kilka jednocześnie.
+
+## 2.8 Zarządzanie plikami
+
+Tekst
+
+```
+logs/
+└── 2026/
+    └── 12/
+        └── 16/
+            ├── app-2026-12-16T02-15-00.jsonl
+            ├── app-2026-12-16T02-15-00.log
+            └── ...
+```
+
+* `on_start = "new_file"` lub `"append_daily"`
+* Rotacja po rozmiarze / dacie
+* Retencja: kasowanie lub archiwizacja do `.tgz`
+
+## 2.9 Sesje
+
+Tekst
+
+```
+=== SESSION START 2026-12-16 02:15:00 run_id=01J... ===
+...
+=== SESSION END 2026-12-16 02:47:12 (clean) ===
+```
+
+Przy braku `SESSION END` przy następnym starcie pojawia się ostrzeżenie o nieczystym zamknięciu.
+
+## 2.10 Throttling i limiter
+
+* Twardy limiter (max N wiadomości na okno czasu).
+* Adaptacyjny throttling – sam wykrywa zalew.
+* Zawsze z podsumowaniem pominiętych wiadomości.
+
+## 2.11 Verbose
+
+Wzbogaca logi o dodatkowe pola (plik, linia, zadanie, dokładniejszy czas…).
+Można włączać:
+
+* globalnie
+* per gałąź
+* per pojedynczy komunikat
+
+## 2.12 Tryby pracy
+
+
+| Tryb             | Charakterystyka                                      |
+| ---------------- | ---------------------------------------------------- |
+| dev              | kolory, dużo informacji, słaby throttling          |
+| test             | Memory\_Sink, asercje, powtarzalność, niski narzut |
+| prod             | JSON, maskowanie, mocniejszy throttling, wydajność |
+| simulation\_prod | zachowanie jak prod, ale uruchamiane lokalnie        |
+
+## 2.13 Statystyki loggera
+
+* Liczba wiadomości per poziom i per gałąź
+* Liczba odrzuconych / throttlowanych
+* Błędy samych sinków
+* Raport na żądanie lub okresowy
+
+## 2.14 Awaryjne zamknięcie
+
+* Flush przy normalnym wyjściu
+* Próba zapisu przy last-chance handlerze
+* Oznaczenie sesji jako `(crashed)`
+* Wykrycie nieczystego zamknięcia przy kolejnym starcie
+
+# 3. Roadmapa prac – cykl rozwoju
+
+Budujemy **przyrostowo**. Każda faza kończy się działającą, używalną biblioteką.
+
+### Faza 0 – Przygotowanie (1–2 dni)
+
+* Repo na GitHubie
+* Struktura katalogów projektu Ada (GPR + Alire)
+* Podstawowy README
+* Szablony konfiguracyjne (puste na razie)
+* Decyzja co do konwencji nazewnictwa pakietów (`Logger`, `Log`, `Logger.Sinks` itd.)
+
+### Faza 1 – Minimalny rdzeń (v0.1) – „działa i loguje”
+
+**Cel:** najprostszy używalny logger.
+
+Zakres:
+
+* Poziomy: TRACE … CRITICAL (+ alias FATAL)
+* Globalny logger + proste nazwane loggery
+* Console\_Sink (kolorowy tekst)
+* File\_Sink (na razie tylko plain lub json – jeden format)
+* Podstawowe API:
+  Ada
+
+  ```
+  Log.Info ("komunikat");
+  Log.Error ("coś poszło nie tak");
+  Log.Get ("App.Network").Debug ("...");
+  ```
+* Prosty kontekst (mapa)
+* Thread-safe (podstawowe zabezpieczenie)
+* SESSION START / END (clean)
+
+**Efekt:** można już używać w prawdziwym projekcie.
+
+### Faza 2 – Konfiguracja i pliki (v0.2)
+
+* Wczytywanie TOML
+* Wiele formatów jednocześnie (json + plain + fmd)
+* Struktura katalogów rok/miesiąc/dzień
+* `on_start = new_file | append_daily`
+* Rotacja po rozmiarze i dacie
+* Podstawowa retencja (kasowanie)
+* Szablony konfiguracyjne (`dev.toml`, `prod.toml`…)
+
+### Faza 3 – Wygoda i kontrola (v0.3)
+
+* Verbose (globalny / per gałąź / per komunikat)
+* Wyciszanie gałęzi + Focus + jednorazowe powiadomienia
+* Maskowanie danych wrażliwych
+* Wygodne logowanie wyjątków
+* Tryby: dev / test / prod / simulation\_prod
+* Memory\_Sink + podstawowe API testowe (`Contains`, `Count`, `Clear`)
+
+### Faza 4 – Wydajność i odporność (v0.4)
+
+* Throttling + limiter + podsumowania
+* Asynchroniczne sinki (kolejka + worker) – opcjonalnie
+* Lepsze flushowanie i obsługa awaryjnego zamknięcia (crashed)
+* Wykrywanie nieczystego zamknięcia poprzedniej sesji
+* Maksymalna długość wiadomości
+* Run ID
+
+### Faza 5 – Rozszerzenia (v0.5)
+
+* Własne poziomy
+* Statystyki loggera + raporty
+* Archiwizacja do `.tgz`
+* Hooki / callbacki
+* Sampling
+* Dziedziczenie kontekstu / Request ID (podstawowe)
+
+### Faza 6 – Polerowanie i dystrybucja (v1.0)
+
+* Pełna dokumentacja (README + przykłady + „dobrze/źle”)
+* Testy jednostkowe i integracyjne
+* Alire package
+* Przykłady użycia (mały program + testy)
+* Opcjonalnie: proste narzędzie do analizy JSONL (lub przykłady DuckDB)
+
+# 4. Proponowany cykl pracy nad kodem
+
+1. **Projekt** → (ten dokument)
+2. **Faza 1** – rdzeń (najważniejsze)
+3. Używanie we własnym projekcie → zbieranie tarć
+4. **Faza 2** – konfiguracja i pliki
+5. Kolejne fazy według potrzeb (nie trzeba wszystkiego na raz)
+6. Po każdej fazie:
+   * aktualizacja README
+   * tag wersji
+   * krótki changelog
+
+Zasada przewodnia:
+**Najpierw ma działać prosto i niezawodnie, potem dokładamy moce.**
+
+# 5. Szkic publicznego API (docelowy wygląd użycia)
+
+Ada
+
+```
+-- Najprostsze
+Log.Info ("Serwer uruchomiony");
+Log.Critical ("Brak konfiguracji – kończę");
+
+-- Gałąź
+Log.Get ("App.Network").Warn ("Timeout");
+
+-- Structured
+Log.Info ("Request ended",
+          ("status" => "200", "ms" => "42"));
+
+-- Wrażliwe dane
+Log.Info ("Login", Sensitive => ("token" => Tok));
+
+-- Verbose tylko tu
+Log.Debug ("Bufor", Verbose => True);
+
+-- Wyciszanie / Focus
+Log.Get ("App.UI").Mute;
+Log.Focus ("App.Database");
+
+-- Tryb
+Log.Set_Mode (Log.Simulation_Prod);
+
+-- Testy
+Log.Clear;
+... 
+Assert (Log.Contains (Error, "connection refused"));
+```

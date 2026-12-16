@@ -68,7 +68,7 @@ amu-config-update:
 
 
 ## amu-workhelp: Wyjaśnia 3 tryby pracy AMU (copy/clone, install, update) (Alias: amu-how)
-amu-workhelp amu-how amu-self-test amu-test:
+amu-workhelp amu-how:
 	$(call print_banner,make amu-workhelp)
 	@SDIR="$(AMU_SCRIPTS_DIR)"; [ -d "$$SDIR" ] || SDIR="$(CURDIR)/pl/amu/scripts"; \
 	bash "$$SDIR/amu-workhelp.sh"
@@ -83,5 +83,6 @@ amu-self-test amu-test:
 	else \
 		printf "$(C_RED)Błąd: Brak skryptu amu-engine-test.py w %s$(C_RESET)\n" "$$SDIR"; exit 1; \
 	fi
+
 
 .PHONY: amu-status amu-update amu-upgrade amu-reinstall amu-config-update amu-workhelp amu-how amu-self-test amu-test

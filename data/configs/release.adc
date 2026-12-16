@@ -1,5 +1,5 @@
 --  ============================================================================
---  PROJECT:          Chron_ada Release Configuration Pragmas
+--  PROJECT:          ChronAda Logger Release Configuration Pragmas
 --  LICENSE:          Apache License 2.0
 --  ----------------------------------------------------------------------------
 --  DESCRIPTION:      Pragmy optymalizacyjne dla trybu produkcyjnego "release".

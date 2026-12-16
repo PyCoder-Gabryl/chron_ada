@@ -1,5 +1,5 @@
 --  ============================================================================
---  PROJECT:          Chron_ada Debug Configuration Pragmas
+--  PROJECT:          ChronAda Logger Debug Configuration Pragmas
 --  LICENSE:          Apache License 2.0
 --  ----------------------------------------------------------------------------
 --  DESCRIPTION:      Pragmy diagnostyczne dla trybów "debug" oraz "validation".

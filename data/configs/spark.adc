@@ -1,5 +1,5 @@
 --  ============================================================================
---  PROJECT:          Chron_ada SPARK Configuration Pragmas
+--  PROJECT:          ChronAda Logger SPARK Configuration Pragmas
 --  LICENSE:          Apache License 2.0
 --  ----------------------------------------------------------------------------
 --  DESCRIPTION:      Pragmy formalnej weryfikacji SPARK (gnatprove).

@@ -7,7 +7,7 @@
 #  -----------------------------------------------------------------------------
 #  DESCRIPTION:      Modularny podsystem zrzutów kontekstu i kodu (dump-txt/).
 #  -----------------------------------------------------------------------------
-#  PATH:             pl/amu/tools/06-dump.mk
+#  PATH:             amu/tools/06-dump.mk
 #  CREATED:          2026-12-14
 #  =============================================================================
 
@@ -26,6 +26,8 @@ define print_dump_stats
 		_tokens=$$(( _lines * 7 )); \
 		printf "  $(C_GREEN)Plik docelowy : $(C_RESET)%s\n" "$1"; \
 		printf "  $(C_GRAY)Liczba linii  : %s | Rozmiar: %s KB | Szacowane tokeny AI: ~%s$(C_RESET)\n\n" "$$_lines" "$$_kb" "$$_tokens"; \
+	else \
+		printf "  $(C_YELLOW)Brak pasujących plików do zrzutu (plik %s nie został utworzony).$(C_RESET)\n\n" "$1"; \
 	fi
 endef
 
@@ -89,7 +91,7 @@ dump:
 dump-full dump-all:
 	$(call print_banner,make dump-full)
 	@mkdir -p $(DUMP_CODE_DIR)
-	@OUT="$(DUMP_CODE_DIR)/full.txt"; rm -f "$$OUT"; \
+	@OUT="$(DUMP_CODE_DIR)/code-full.txt"; rm -f "$$OUT"; \
 	printf "$(C_BLUE)==> Generowanie pełnego zrzutu kodu i konfiguracji (COMPACT=$(COMPACT))...$(C_RESET)\n"; \
 	printf "    $(C_GRAY)Zawiera: alire.toml, *.gpr, data/configs/*.adc oraz wszystkie pliki src/$(C_RESET)\n"; \
 	printf "=== WZORZEC NAGŁÓWKA PLIKU ADA (RAMKA 80 ZNAKÓW) ===\n" >> "$$OUT"; \
@@ -106,7 +108,7 @@ dump-full dump-all:
 			cat "$$cfg" >> "$$OUT"; printf "\n\n" >> "$$OUT"; \
 		fi; \
 	done; \
-	find src -type f \( -name "*.ads" -o -name "*.adb" \) 2>/dev/null | sort | while read -r f; do \
+	find src -type f \( -name "*.ads" -o -name "*.adb" \) 2>/dev/null | sort | while IFS= read -r f; do \
 		printf "================================================================================\n" >> "$$OUT"; \
 		printf "FILE: %s\n" "$$f" >> "$$OUT"; \
 		printf "================================================================================\n" >> "$$OUT"; \
@@ -123,16 +125,16 @@ dump-full dump-all:
 dump-list:
 	$(call print_banner,make dump-list)
 	@mkdir -p $(DUMP_CODE_DIR)
-	@OUT="$(DUMP_CODE_DIR)/custom_list.txt"; rm -f "$$OUT"; \
+	@OUT="$(DUMP_CODE_DIR)/custom_list.txt"; TMP="$(DUMP_CODE_DIR)/.custom_list.tmp"; \
+	rm -f "$$OUT" "$$TMP"; \
 	printf "$(C_YELLOW)Wklej listę ścieżek plików (zakończ pustą linią [Enter]):$(C_RESET)\n"; \
-	FILES_LIST=(); \
 	while IFS= read -r line; do \
 		line=$$(printf '%s' "$$line" | sed 's/^[ \t]*-[ \t]*//; s/^[ \t]*//; s/[ \t]*$$//; s/^\.\///'); \
 		[ -z "$$line" ] && break; \
-		FILES_LIST+=("$$line"); \
+		printf '%s\n' "$$line" >> "$$TMP"; \
 	done; \
-	if [ $${#FILES_LIST[@]} -eq 0 ]; then printf "$(C_RED)Brak plików do zrzutu.$(C_RESET)\n"; exit 0; fi; \
-	for f in "$${FILES_LIST[@]}"; do \
+	if [ ! -s "$$TMP" ]; then rm -f "$$TMP"; printf "$(C_RED)Brak plików do zrzutu.$(C_RESET)\n"; exit 0; fi; \
+	while IFS= read -r f; do \
 		if [ -f "$$f" ]; then \
 			printf "================================================================================\n" >> "$$OUT"; \
 			printf "FILE: %s\n" "$$f" >> "$$OUT"; \
@@ -143,7 +145,8 @@ dump-list:
 		else \
 			printf "  $(C_YELLOW)[Pominięto - brak pliku]$(C_RESET) %s\n" "$$f"; \
 		fi; \
-	done; \
+	done < "$$TMP"; \
+	rm -f "$$TMP"; \
 	$(call print_dump_stats,$$OUT)
 
 ## dump-src: Zrzut kodu z katalogu src/ (KIND=all|ads|adb)
@@ -154,11 +157,10 @@ dump-src:
 	KIND_FLAG="$(KIND)"; [ -z "$$KIND_FLAG" ] && KIND_FLAG="all"; \
 	printf "$(C_BLUE)==> Generowanie zrzutu src/ [zakres: %s]...$(C_RESET)\n" "$$KIND_FLAG"; \
 	case "$$KIND_FLAG" in \
-		ads) PATTERN="-name *.ads" ;; \
-		adb) PATTERN="-name *.adb" ;; \
-		*)   PATTERN="\( -name *.ads -o -name *.adb \)" ;; \
-	esac; \
-	eval "find src -type f $$PATTERN 2>/dev/null" | sort | while read -r f; do \
+		ads) find src -type f -name "*.ads" 2>/dev/null ;; \
+		adb) find src -type f -name "*.adb" 2>/dev/null ;; \
+		*)   find src -type f \( -name "*.ads" -o -name "*.adb" \) 2>/dev/null ;; \
+	esac | sort | while IFS= read -r f; do \
 		printf "================================================================================\n" >> "$$OUT"; \
 		printf "FILE: %s\n" "$$f" >> "$$OUT"; \
 		printf "================================================================================\n" >> "$$OUT"; \
@@ -186,7 +188,7 @@ dump-dir:
 	fi; \
 	if [ ! -d "src/$$D" ]; then printf "$(C_RED)Brak katalogu src/%s$(C_RESET)\n" "$$D"; exit 1; fi; \
 	mkdir -p $(DUMP_CODE_DIR); OUT="$(DUMP_CODE_DIR)/$$D.txt"; rm -f "$$OUT"; \
-	find "src/$$D" -type f \( -name "*.ads" -o -name "*.adb" \) | sort | while read -r f; do \
+	find "src/$$D" -type f \( -name "*.ads" -o -name "*.adb" \) | sort | while IFS= read -r f; do \
 		printf "================================================================================\n" >> "$$OUT"; \
 		printf "FILE: %s\n" "$$f" >> "$$OUT"; \
 		printf "================================================================================\n" >> "$$OUT"; \
@@ -198,9 +200,11 @@ dump-dir:
 ## dump-tests: Zrzut uprzęży testowej i przypadków AUnit (tests/)
 dump-tests:
 	$(call print_banner,make dump-tests)
-	@mkdir -p $(DUMP_TESTS_DIR); OUT="$(DUMP_TESTS_DIR)/tests.txt"; rm -f "$$OUT"; \
+	@mkdir -p $(DUMP_TESTS_DIR); OUT="$(DUMP_TESTS_DIR)/tests-full.txt"; rm -f "$$OUT"; \
 	printf "$(C_BLUE)==> Generowanie zrzutu testów jednostkowych (tests/)...$(C_RESET)\n"; \
-	find tests -type f \( -name "*.gpr" -o -name "*.ads" -o -name "*.adb" \) 2>/dev/null | sort | while read -r f; do \
+	find tests -type f \( -name "*.gpr" -o -name "*.ads" -o -name "*.adb" \) \
+		-not -path "tests/obj/*" -not -path "tests/bin/*" -not -path "tests/harness/*" \
+		2>/dev/null | sort | while IFS= read -r f; do \
 		printf "================================================================================\n" >> "$$OUT"; \
 		printf "FILE: %s\n" "$$f" >> "$$OUT"; \
 		printf "================================================================================\n" >> "$$OUT"; \
@@ -213,7 +217,7 @@ dump-data:
 	$(call print_banner,make dump-data)
 	@mkdir -p $(DUMP_PROJ_DIR); OUT="$(DUMP_PROJ_DIR)/data.txt"; rm -f "$$OUT"; \
 	printf "$(C_BLUE)==> Generowanie zrzutu konfiguracji i zasobów tekstowych (data/)...$(C_RESET)\n"; \
-	find data -type f \( -name "*.adc" -o -name "*.toml" -o -name "*.json" -o -name "*.sql" -o -name "*.md" -o -name "*.txt" \) 2>/dev/null | sort | while read -r f; do \
+	find data -type f \( -name "*.adc" -o -name "*.toml" -o -name "*.json" -o -name "*.sql" -o -name "*.md" -o -name "*.txt" \) 2>/dev/null | sort | while IFS= read -r f; do \
 		printf "================================================================================\n" >> "$$OUT"; \
 		printf "FILE: %s\n" "$$f" >> "$$OUT"; \
 		printf "================================================================================\n" >> "$$OUT"; \
@@ -315,7 +319,9 @@ dump-headers:
 	$(call print_banner,make dump-headers)
 	@mkdir -p $(DUMP_CODE_DIR); OUT="$(DUMP_CODE_DIR)/headers.txt"; rm -f "$$OUT"; \
 	printf "$(C_BLUE)==> Audyt nagłówków plików Ada w src/ i tests/...$(C_RESET)\n"; \
-	find src tests -type f \( -name "*.ads" -o -name "*.adb" \) 2>/dev/null | sort | while read -r f; do \
+	find src tests -type f \( -name "*.ads" -o -name "*.adb" \) \
+		-not -path "tests/obj/*" -not -path "tests/bin/*" \
+		2>/dev/null | sort | while IFS= read -r f; do \
 		printf "================================================================================\n" >> "$$OUT"; \
 		printf "FILE: %s\n" "$$f" >> "$$OUT"; \
 		printf "================================================================================\n" >> "$$OUT"; \
@@ -328,7 +334,8 @@ dump-headers:
 dump-clean clean-dump:
 	$(call print_banner,make dump-clean)
 	@printf "$(C_YELLOW)==> Czyszczenie katalogu zrzutów $(DUMP_DIR)...$(C_RESET)\n"
-	@$(RM) $(DUMP_DIR) context.txt
+	@[ -d "$(DUMP_DIR)" ] && rm -rf "$(DUMP_DIR)" || true
+	@rm -f context.txt
 	@printf "$(C_GREEN)==> Katalog $(DUMP_DIR) został usunięty.$(C_RESET)\n"
 
 .PHONY: dump dump-full dump-all dump-list dump-src dump-ads dump-adb dump-dir \
