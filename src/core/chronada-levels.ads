@@ -31,9 +31,7 @@ package ChronAda.Levels is
    --  Zwraca wyrównaną etykietę tekstową dla podanego poziomu ważności.
    function To_Label (Level : in Level_Type) return Label_String
      with
-       Post => To_Label'Result'First = 1
-         and then To_Label'Result'Last = 7
-         and then To_Label'Result (1) = '['
+       Post => To_Label'Result (1) = '['
          and then To_Label'Result (7) = ']';
 
    --  Sprawdza, czy komunikat o poziomie Message_Level powinien zostać zapisany

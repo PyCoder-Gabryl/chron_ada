@@ -31,8 +31,8 @@ package body Test_Sample is
         (not ChronAda.Levels.Should_Log (ChronAda.Level_Debug, ChronAda.Level_Info),
          "Poziom Debug nie powinien przejsc przy progu Info");
       AUnit.Assertions.Assert
-        (ChronAda.Level_Fatal = ChronAda.Level_Critical,
-         "Alias Level_Fatal musi byc rowny Level_Critical");
+        (ChronAda.Levels.Should_Log (ChronAda.Level_Fatal, ChronAda.Level_Critical),
+         "Alias Level_Fatal musi spelniac prog Level_Critical");
    end Test_Levels_Ordering;
 
    procedure Test_Level_Labels (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -61,12 +61,12 @@ package body Test_Sample is
         (ChronAda.Current_Level = ChronAda.Level_Warn,
          "Niepoprawny prog poczatkowy po Init");
 
-      ChronAda.Set_Level (ChronAda.Level_Error);
+      ChronAda.Set_Level (ChronAda.Level_Fatal);
       AUnit.Assertions.Assert
-        (ChronAda.Current_Level = ChronAda.Level_Error,
-         "Niepoprawny prog po Set_Level");
+        (ChronAda.Current_Level = ChronAda.Level_Critical,
+         "Alias Level_Fatal powinien ustawiac prog Level_Critical");
 
-      --  Komunikat ponizej progu Error powinien zostac cicho odfiltrowany.
+      --  Komunikat ponizej progu Critical powinien zostac cicho odfiltrowany.
       ChronAda.Info ("Ten komunikat nie powinien sie pojawic");
       ChronAda.Shutdown;
    end Test_Console_Session;

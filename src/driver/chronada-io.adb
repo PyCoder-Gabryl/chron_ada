@@ -54,6 +54,12 @@ package body ChronAda.IO is
 
    overriding procedure Finalize (Guard : in out Session_Guard_Type);
 
+   --  Deklaracje zapowiadające procedur pomocniczych wymagane przez flagę -gnatys.
+   function Current_Timestamp return Timestamp_String;
+   function Build_File_Name (Stamp : in Timestamp_String) return String;
+   function Level_Color (Level : in Level_Type) return String;
+   procedure Close_File_Internal;
+
    --  Zamek musi zostać zadeklarowany przed Session_Guard, ponieważ w Adzie
    --  finalizacja obiektów pakietowych zachodzi w odwrotnej kolejności.
    Access_Lock   : Ada.Synchronous_Task_Control.Suspension_Object;
