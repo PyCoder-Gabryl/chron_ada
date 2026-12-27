@@ -330,10 +330,10 @@ Assert (Log.Contains (Error, "connection refused"));
   - [x] Rozdzielenie `ChronAda.IO` na abstrakcje `Sink` i `Formatter`
   - [x] Model poziomów gotowy na przyszłe własne poziomy numeryczne (decyzja: enum vs integer/typ rozszerzalny)
   - [x] Struktura rekordu logu i prosty kontekst klucz → wartość (*structured logging*)
-- [ ] **Paczka 2 — Gałęzie (hierarchia loggerów) i testy w pamięci**
-  - [ ] Nazwane loggery z kropkami (`App.Network`), dziedziczenie i nadpisywanie poziomów
-  - [ ] `Null_Sink` i `Memory_Sink`
-  - [ ] API testowe (`Contains`, `Count`, `Clear`)
+- [x] **Paczka 2 — Gałęzie (hierarchia loggerów) i testy w pamięci**
+  - [x] Nazwane loggery z kropkami (`App.Network`), dziedziczenie i nadpisywanie poziomów
+  - [x] `Null_Sink` i `Memory_Sink`
+  - [x] API testowe (`Contains`, `Count`, `Clear`)
 - [ ] **Paczka 3 — Kontrola wyjścia, tryby i diagnostyka deweloperska**
   - [ ] `Verbose` (globalnie / per gałąź / per komunikat) z automatycznymi polami
   - [ ] Wyciszanie gałęzi, `Focus` na moduł i jednorazowe powiadomienie
