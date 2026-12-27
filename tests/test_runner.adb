@@ -18,6 +18,7 @@ with AUnit.Reporter.Text;
 with AUnit.Run;
 with AUnit.Test_Cases;
 with AUnit.Test_Suites;
+with Test_Hierarchy;
 with Test_Sample;
 with Test_Sinks;
 
@@ -34,11 +35,14 @@ procedure Test_Runner is
         new AUnit.Test_Suites.Test_Suite;
       Core_TC  : constant AUnit.Test_Cases.Test_Case_Access :=
         new Test_Sample.Test_Case;
-      Sinks_TC : constant AUnit.Test_Cases.Test_Case_Access :=
+      Sinks_TC     : constant AUnit.Test_Cases.Test_Case_Access :=
         new Test_Sinks.Test_Case;
+      Hierarchy_TC : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Hierarchy.Test_Case;
    begin
       Ret.Add_Test (Core_TC);
       Ret.Add_Test (Sinks_TC);
+      Ret.Add_Test (Hierarchy_TC);
       return Ret;
    end Suite;
 

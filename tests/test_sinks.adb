@@ -110,7 +110,11 @@ package body Test_Sinks is
       pragma Unreferenced (T);
       Sink : aliased Capture_Sink;
    begin
-      Log.Init (Log_Dir => "", Min_Level => Log.Level_Info, Use_Colors => False);
+      Log.Init
+        (Log_Dir     => "",
+         Min_Level   => Log.Level_Info,
+         Use_Colors  => False,
+         Use_Console => False);
       ChronAda.IO.Clear_Extra_Sinks;
       ChronAda.IO.Register_Sink (Sink'Unchecked_Access);
 
