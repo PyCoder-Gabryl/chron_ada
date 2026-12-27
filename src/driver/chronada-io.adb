@@ -6,9 +6,9 @@
 --  LICENSE:          Apache License 2.0
 --  ============================================================================
 --  DESCRIPTION:      Implementacja dyspozytora I/O dla ChronAda.
---                    Stosuje lekki protected object do wstępnego filtrowania
---                    poziomu bez blokowania zapisu, zamek RAII do serializacji
---                    sinków oraz Session_Guard zamykający sesję przy wyjściu.
+--                    Przed założeniem zamka sprawdza efektywny próg gałęzi
+--                    w ChronAda.Hierarchy, dzięki czemu odfiltrowane wpisy
+--                    nie blokują innych wątków i nie tworzą Log_Record.
 --  ============================================================================
 --  PATH:             src/driver/chronada-io.adb
 --  CREATED:          2026-12-16
@@ -20,6 +20,7 @@ with Ada.Exceptions;
 with Ada.Finalization;
 with Ada.Synchronous_Task_Control;
 with Ada.Text_IO;
+with ChronAda.Hierarchy;
 with ChronAda.Levels;
 with ChronAda.Records;
 
@@ -36,14 +37,16 @@ package body ChronAda.IO is
      (Index_Type   => Positive,
       Element_Type => ChronAda.Sinks.Sink_Access);
 
-   --  Szybki chroniony odczyt/zapis progu filtrowania przed założeniem
-   --  głównego zamka I/O (odfiltrowane wpisy nie tworzą Log_Record).
-   protected Level_State is
-      procedure Set (Value : in Level_Type);
-      function Get return Level_Type;
+   --  Flagi aktywności wbudowanych sinków dostępne bezpiecznie z wielu wątków.
+   protected Sink_Flags is
+      procedure Set_Console (Enabled : in Boolean);
+      function Console_On return Boolean;
+      procedure Set_Memory (Enabled : in Boolean);
+      function Memory_On return Boolean;
    private
-      Current : Level_Type := Level_Info;
-   end Level_State;
+      Console_Active : Boolean := True;
+      Memory_Active  : Boolean := False;
+   end Sink_Flags;
 
    --  Strażnik zamka wątkowego oparty o wzorzec RAII (Limited_Controlled).
    --  Gwarantuje zwolnienie zamka nawet w przypadku wystąpienia wyjątku.
@@ -67,23 +70,36 @@ package body ChronAda.IO is
    --  Domyślne sinki i rejestr dodatkowych sinków zewnętrznych.
    Default_Console : ChronAda.Sinks.Console_Sink;
    Default_File    : ChronAda.Sinks.File_Sink;
+   Default_Memory  : ChronAda.Sinks.Memory_Sink;
    Extra_Sinks     : Sink_Vectors.Vector;
 
    --  =========================================================================
    --  OBIEKTY SYNCHRONIZACJI
    --  =========================================================================
 
-   protected body Level_State is
-      procedure Set (Value : in Level_Type) is
-      begin
-         Current := Value;
-      end Set;
+   protected body Sink_Flags is
 
-      function Get return Level_Type is
+      procedure Set_Console (Enabled : in Boolean) is
       begin
-         return Current;
-      end Get;
-   end Level_State;
+         Console_Active := Enabled;
+      end Set_Console;
+
+      function Console_On return Boolean is
+      begin
+         return Console_Active;
+      end Console_On;
+
+      procedure Set_Memory (Enabled : in Boolean) is
+      begin
+         Memory_Active := Enabled;
+      end Set_Memory;
+
+      function Memory_On return Boolean is
+      begin
+         return Memory_Active;
+      end Memory_On;
+
+   end Sink_Flags;
 
    overriding procedure Initialize (Guard : in out Lock_Guard_Type) is
       pragma Unreferenced (Guard);
@@ -104,19 +120,23 @@ package body ChronAda.IO is
    end Finalize;
 
    --  =========================================================================
-   --  IMPLEMENTACJA PRYWATNA
+   --  SESJA I POZIOMY
    --  =========================================================================
 
    procedure Open_Session
-     (Log_Dir    : in String;
-      Min_Level  : in Level_Type;
-      Use_Colors : in Boolean)
+     (Log_Dir     : in String;
+      Min_Level   : in Level_Type;
+      Use_Colors  : in Boolean;
+      Use_Console : in Boolean := True;
+      Use_Memory  : in Boolean := False)
    is
       Lock_Guard : Lock_Guard_Type;
       pragma Unreferenced (Lock_Guard);
    begin
       Default_File.Close;
-      Level_State.Set (Min_Level);
+      ChronAda.Hierarchy.Set_Root_Level (Min_Level);
+      Sink_Flags.Set_Console (Use_Console);
+      Sink_Flags.Set_Memory (Use_Memory);
       Default_Console.Set_Colors (Use_Colors);
       Default_File.Open (Log_Dir => Log_Dir, Stamp => Ada.Calendar.Clock);
    end Open_Session;
@@ -140,13 +160,67 @@ package body ChronAda.IO is
 
    procedure Set_Min_Level (Min_Level : in Level_Type) is
    begin
-      Level_State.Set (Min_Level);
+      ChronAda.Hierarchy.Set_Root_Level (Min_Level);
    end Set_Min_Level;
 
    function Get_Min_Level return Level_Type is
    begin
-      return Level_State.Get;
+      return ChronAda.Hierarchy.Get_Root_Level;
    end Get_Min_Level;
+
+   procedure Set_Console_Enabled (Enabled : in Boolean) is
+   begin
+      Sink_Flags.Set_Console (Enabled);
+   end Set_Console_Enabled;
+
+   --  =========================================================================
+   --  WBUDOWANY MEMORY_SINK
+   --  =========================================================================
+
+   procedure Set_Memory_Sink
+     (Enabled     : in Boolean;
+      Max_Entries : in Memory_Capacity := Default_Memory_Capacity) is
+   begin
+      Default_Memory.Set_Capacity (Max_Entries);
+      Sink_Flags.Set_Memory (Enabled);
+   end Set_Memory_Sink;
+
+   procedure Clear_Memory is
+   begin
+      Default_Memory.Clear;
+   end Clear_Memory;
+
+   function Memory_Count return Natural is
+   begin
+      return Default_Memory.Count;
+   end Memory_Count;
+
+   function Memory_Count (Level : in Level_Type) return Natural is
+   begin
+      return Default_Memory.Count (Level);
+   end Memory_Count;
+
+   function Memory_Dropped_Count return Natural is
+   begin
+      return Default_Memory.Dropped_Count;
+   end Memory_Dropped_Count;
+
+   function Memory_Contains (Substring : in String) return Boolean is
+   begin
+      return Default_Memory.Contains (Substring);
+   end Memory_Contains;
+
+   function Memory_Contains
+     (Level       : in Level_Type;
+      Substring   : in String;
+      Exact_Level : in Boolean := True) return Boolean is
+   begin
+      return Default_Memory.Contains (Level, Substring, Exact_Level);
+   end Memory_Contains;
+
+   --  =========================================================================
+   --  DODATKOWE SINKI I ZAPIS
+   --  =========================================================================
 
    procedure Register_Sink (Sink : in ChronAda.Sinks.Sink_Access) is
       Lock_Guard : Lock_Guard_Type;
@@ -170,11 +244,12 @@ package body ChronAda.IO is
       Fields      : in Field_Array := No_Fields;
       Logger_Name : in String      := "")
    is
+      Clean_Name : constant String := ChronAda.Hierarchy.Normalize_Name (Logger_Name);
    begin
-      --  Szybkie filtrowanie przed założeniem zamka i budową Log_Record.
+      --  Szybkie hierarchiczne filtrowanie przed założeniem zamka i budową Log_Record.
       if not ChronAda.Levels.Should_Log
                (Message_Level => Level,
-                Min_Level     => Level_State.Get)
+                Min_Level     => ChronAda.Hierarchy.Effective_Level (Clean_Name))
       then
          return;
       end if;
@@ -189,10 +264,17 @@ package body ChronAda.IO is
               Level       => Level,
               Message     => Message,
               Fields      => Fields,
-              Logger_Name => Logger_Name);
+              Logger_Name => Clean_Name);
       begin
-         Default_Console.Write (Rec);
+         if Sink_Flags.Console_On then
+            Default_Console.Write (Rec);
+         end if;
+
          Default_File.Write (Rec);
+
+         if Sink_Flags.Memory_On then
+            Default_Memory.Write (Rec);
+         end if;
 
          for Sink of Extra_Sinks loop
             if Sink /= null then
