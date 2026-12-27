@@ -310,3 +310,54 @@ Log.Clear;
 ... 
 Assert (Log.Contains (Error, "connection refused"));
 ```
+
+---
+
+# 6. Plan 8 paczek do realizacji
+
+> **Status prac:** Sekcja robocza do odhaczania postępów na gałęziach rozwojowych.
+> Każda paczka przechodzi 2 fazy: **(1) projekt i analiza ryzyk → (2) implementacja, testy i poprawki**.
+
+### Stan wyjściowy (już zrealizowane)
+
+- [x] **Faza 0** — Struktura projektu (`chron_ada.gpr`, `alire.toml`, `.adc`, `README.md`, `AUnit`, `SPARK`, `GNATcov`)
+- [x] **Część Fazy 1** — Podstawowe poziomy (`Level_Trace` … `Level_Critical`, `Level_Fatal`), czyste filtrowanie/etykiety SPARK (`ChronAda.Levels`), kolorowa konsola + jeden plik `logs/YYYY/MM/DD/chron-*.log` (`ChronAda.IO`), podstawowy zamek `Suspension_Object`, znaczniki `SESSION START` / `SESSION END (clean)`, szkielet testów AUnit
+
+### Paczki do realizacji (kolejność wdrożenia)
+
+- [x] **Paczka 1 — Kontrakt rdzenia, architektura Sink/Formatter i model poziomów**
+  - [x] Docelowe publiczne API (relacja `ChronAda.*` vs skrócony alias `Log.*`)
+  - [x] Rozdzielenie `ChronAda.IO` na abstrakcje `Sink` i `Formatter`
+  - [x] Model poziomów gotowy na przyszłe własne poziomy numeryczne (decyzja: enum vs integer/typ rozszerzalny)
+  - [x] Struktura rekordu logu i prosty kontekst klucz → wartość (*structured logging*)
+- [ ] **Paczka 2 — Gałęzie (hierarchia loggerów) i testy w pamięci**
+  - [ ] Nazwane loggery z kropkami (`App.Network`), dziedziczenie i nadpisywanie poziomów
+  - [ ] `Null_Sink` i `Memory_Sink`
+  - [ ] API testowe (`Contains`, `Count`, `Clear`)
+- [ ] **Paczka 3 — Kontrola wyjścia, tryby i diagnostyka deweloperska**
+  - [ ] `Verbose` (globalnie / per gałąź / per komunikat) z automatycznymi polami
+  - [ ] Wyciszanie gałęzi, `Focus` na moduł i jednorazowe powiadomienie
+  - [ ] Wygodne logowanie wyjątków
+  - [ ] Tryby pracy: `dev`, `test`, `prod`, `simulation_prod`
+- [ ] **Paczka 4 — Konfiguracja TOML i szablony**
+  - [ ] Schemat konfiguracji TOML i loader oparty o `ada_toml`
+  - [ ] Gotowe szablony (`dev.toml`, `test.toml`, `prod.toml`, `simulation_prod.toml`)
+  - [ ] Spięcie konfiguracji z poziomami, gałęziami, sinkami, formatami i trybami
+- [ ] **Paczka 5 — Wiele formatów i zarządzanie plikami**
+  - [ ] Formaty `plain`, `json` (JSON Lines) i `fmd` (dowolna kombinacja naraz)
+  - [ ] Opcja `split_by_level`
+  - [ ] `on_start = "new_file" | "append_daily"`
+  - [ ] Rotacja po rozmiarze i/lub dacie + podstawowa retencja (kasowanie starych plików)
+- [ ] **Paczka 6 — Bezpieczeństwo danych i odporność sesji**
+  - [ ] Oznaczanie pól wrażliwych (`Sensitive`) i maskowanie
+  - [ ] `run_id` i maksymalna długość wiadomości
+  - [ ] Wykrywanie nieczystego zamknięcia poprzedniej sesji
+  - [ ] Lepsze flushowanie, obsługa `last-chance handlera` i oznaczanie `(crashed)`
+- [ ] **Paczka 7 — Wydajność i limiter**
+  - [ ] Twardy limiter (max N wiadomości / okno czasu) + adaptacyjny throttling z podsumowaniami
+  - [ ] Opcjonalnie: asynchroniczne sinki (kolejka + worker)
+- [ ] **Paczka 8 — Rozszerzenia i wydanie v1.0**
+  - [ ] Własne poziomy numeryczne (pełna implementacja)
+  - [ ] Statystyki loggera + raporty
+  - [ ] Archiwizacja do `.tgz`, hooki/callbacki, sampling, dziedziczenie kontekstu / `Request ID`
+  - [ ] Pełna dokumentacja, przykłady użycia, pakietyzacja Alire, ew. przykład analizy JSONL (DuckDB)

@@ -20,10 +20,35 @@ make wf           # przewodnik po cyklu życia projektu
 make wft          # 4-poziomowa procedura testowania
 make check        # diagnostyka + składnia + kontrola stylu
 make build        # kompilacja deweloperska (debug)
-make run          # uruchomienie aplikacji (dla programów CLI)
+make run-example  # kompilacja i uruchomienie examples/basic_demo.adb
 make test-aunit   # testy jednostkowe AUnit
 make prove-l1     # analiza przepływu danych SPARK (L1)
 make verify       # pełna bramka jakości przed scaleniem na main
+```
+
+## Użycie API
+
+Biblioteka udostępnia gotowy skrócony alias `Log` ([src/log.ads](src/log.ads)):
+
+```ada
+with Log;
+
+procedure Main is
+   Audit : constant Log.Level_Type := 35;
+begin
+   Log.Init (Log_Dir => "logs", Min_Level => Log.Level_Info, Use_Colors => True);
+   Log.Info ("Request ended", [Log.KV ("status", "200"), Log.Secret ("token", "abc")]);
+   Log.Emit (Level => Audit, Message => "Własny poziom pośredni");
+   Log.Fatal ("Błąd krytyczny");
+   Log.Shutdown;
+end Main;
+```
+
+Jeśli Twój projekt posiada już własny pakiet `Log`, zaimportuj bezpośrednio `ChronAda` i zdefiniuj lokalny alias:
+
+```ada
+with ChronAda;
+package App_Log renames ChronAda;
 ```
 
 ## Struktura katalogów
