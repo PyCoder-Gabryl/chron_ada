@@ -19,6 +19,7 @@ with AUnit.Run;
 with AUnit.Test_Cases;
 with AUnit.Test_Suites;
 with Test_Sample;
+with Test_Sinks;
 
 procedure Test_Runner is
 
@@ -31,10 +32,13 @@ procedure Test_Runner is
    function Suite return AUnit.Test_Suites.Access_Test_Suite is
       Ret : constant AUnit.Test_Suites.Access_Test_Suite :=
         new AUnit.Test_Suites.Test_Suite;
-      TC  : constant AUnit.Test_Cases.Test_Case_Access :=
+      Core_TC  : constant AUnit.Test_Cases.Test_Case_Access :=
         new Test_Sample.Test_Case;
+      Sinks_TC : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Sinks.Test_Case;
    begin
-      Ret.Add_Test (TC);
+      Ret.Add_Test (Core_TC);
+      Ret.Add_Test (Sinks_TC);
       return Ret;
    end Suite;
 
