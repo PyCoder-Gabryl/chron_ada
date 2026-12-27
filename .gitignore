@@ -29,9 +29,11 @@ bin/
 lib/
 dist/
 
-#  Obiekty i binaria uprzęży testowej AUnit
+#  Obiekty i binaria uprzęży testowej AUnit oraz przykładów
 tests/obj/
 tests/bin/
+examples/obj/
+examples/bin/
 
 #  Narzędzia jakości kodu, pokrycie GNATcov i metryki
 *.trace
