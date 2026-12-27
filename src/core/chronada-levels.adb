@@ -15,6 +15,19 @@ package body ChronAda.Levels is
    pragma SPARK_Mode (On);
 
    --  =========================================================================
+   --  POMOCNICZE FUNKCJE WEWNĘTRZNE
+   --  =========================================================================
+
+   subtype Digit_Value is Natural range 0 .. 9;
+
+   function To_Digit (Value : in Digit_Value) return Character;
+
+   function To_Digit (Value : in Digit_Value) return Character is
+   begin
+      return Character'Val (Character'Pos ('0') + Value);
+   end To_Digit;
+
+   --  =========================================================================
    --  IMPLEMENTACJA PRYWATNA
    --  =========================================================================
 
@@ -33,6 +46,20 @@ package body ChronAda.Levels is
             return "[ERROR]";
          when Level_Critical =>
             return "[CRIT ]";
+         when others =>
+            declare
+               Num      : constant Natural     := Natural (Level);
+               Hundreds : constant Digit_Value := Num / 100;
+               Tens     : constant Digit_Value := (Num / 10) mod 10;
+               Ones     : constant Digit_Value := Num mod 10;
+            begin
+               return
+                 "[L"
+                 & To_Digit (Hundreds)
+                 & To_Digit (Tens)
+                 & To_Digit (Ones)
+                 & " ]";
+            end;
       end case;
    end To_Label;
 

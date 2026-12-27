@@ -7,7 +7,8 @@
 --  ============================================================================
 --  DESCRIPTION:      Czysta logika poziomów logowania weryfikowana przez SPARK.
 --                    Odpowiada za filtrowanie progowe oraz konwersję poziomów
---                    na stałowymiarowe etykiety tekstowe bez alokacji sterty.
+--                    liczbowych (0 .. 100) na stałowymiarowe etykiety tekstowe
+--                    bez alokacji pamięci na stercie.
 --  ============================================================================
 --  PATH:             src/core/chronada-levels.ads
 --  CREATED:          2026-12-16
@@ -29,6 +30,8 @@ package ChronAda.Levels is
    --  =========================================================================
 
    --  Zwraca wyrównaną etykietę tekstową dla podanego poziomu ważności.
+   --  Standardowe stałe mają nazwy tekstowe, a własne poziomy liczbowe
+   --  formatowane są jako "[Lxxx ]" (np. "[L025 ]", "[L100 ]").
    function To_Label (Level : in Level_Type) return Label_String
      with
        Post => To_Label'Result (1) = '['
