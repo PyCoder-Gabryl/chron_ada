@@ -6,9 +6,8 @@
 --  LICENSE:          Apache License 2.0
 --  ============================================================================
 --  DESCRIPTION:      Struktura pojedynczego rekordu logu przekazywanego
---                    do formatterów i sinków. Przygotowana na kolejne paczki
---                    (gałęzie Logger_Name, pola wrażliwe, dokładny znacznik
---                    czasu Ada.Calendar.Time).
+--                    do formatterów i sinków (poziom, gałąź, czas, pola
+--                    kontekstowe oraz opcjonalne metadane Verbose).
 --  ============================================================================
 --  PATH:             src/core/chronada-records.ads
 --  CREATED:          2026-12-27
@@ -36,6 +35,9 @@ package ChronAda.Records is
       Logger_Name : Ada.Strings.Unbounded.Unbounded_String;
       Message     : Ada.Strings.Unbounded.Unbounded_String;
       Fields      : Field_Vectors.Vector;
+      Verbose     : Boolean           := False;
+      Task_Name   : Ada.Strings.Unbounded.Unbounded_String;
+      Source      : Ada.Strings.Unbounded.Unbounded_String;
    end record;
 
    --  =========================================================================
@@ -48,6 +50,9 @@ package ChronAda.Records is
       Level       : in Level_Type;
       Message     : in String;
       Fields      : in Field_Array := No_Fields;
-      Logger_Name : in String      := "") return Log_Record;
+      Logger_Name : in String      := "";
+      Verbose     : in Boolean     := False;
+      Task_Name   : in String      := "";
+      Source      : in String      := "") return Log_Record;
 
 end ChronAda.Records;

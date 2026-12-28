@@ -53,6 +53,10 @@ package ChronAda.Sinks is
      (Self       : in out Console_Sink;
       Use_Colors : in     Boolean);
 
+   procedure Set_Time_Fraction
+     (Self    : in out Console_Sink;
+      Enabled : in     Boolean);
+
    overriding procedure Write
      (Self : in out Console_Sink;
       Rec  : in     ChronAda.Records.Log_Record);
@@ -77,6 +81,10 @@ package ChronAda.Sinks is
    function Is_Open (Self : in File_Sink) return Boolean;
 
    function Current_Path (Self : in File_Sink) return String;
+
+   procedure Set_Time_Fraction
+     (Self    : in out File_Sink;
+      Enabled : in     Boolean);
 
    overriding procedure Write
      (Self : in out File_Sink;
@@ -109,6 +117,10 @@ package ChronAda.Sinks is
    procedure Set_Capacity
      (Self        : in out Memory_Sink;
       Max_Entries : in     Memory_Capacity);
+
+   procedure Set_Time_Fraction
+     (Self    : in out Memory_Sink;
+      Enabled : in     Boolean);
 
    procedure Clear (Self : in out Memory_Sink);
 

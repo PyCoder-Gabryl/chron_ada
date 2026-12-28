@@ -85,6 +85,13 @@ package body ChronAda.Sinks is
       Self.Colors_Enabled := Use_Colors;
    end Set_Colors;
 
+   procedure Set_Time_Fraction
+     (Self    : in out Console_Sink;
+      Enabled : in     Boolean) is
+   begin
+      Self.Formatter.Include_Time_Fraction := Enabled;
+   end Set_Time_Fraction;
+
    overriding procedure Write
      (Self : in out Console_Sink;
       Rec  : in     ChronAda.Records.Log_Record)
@@ -183,6 +190,13 @@ package body ChronAda.Sinks is
    begin
       return To_String (Self.File_Path);
    end Current_Path;
+
+   procedure Set_Time_Fraction
+     (Self    : in out File_Sink;
+      Enabled : in     Boolean) is
+   begin
+      Self.Formatter.Include_Time_Fraction := Enabled;
+   end Set_Time_Fraction;
 
    overriding procedure Write
      (Self : in out File_Sink;
@@ -358,6 +372,13 @@ package body ChronAda.Sinks is
    begin
       Self.Buffer.Configure (Max_Entries);
    end Set_Capacity;
+
+   procedure Set_Time_Fraction
+     (Self    : in out Memory_Sink;
+      Enabled : in     Boolean) is
+   begin
+      Self.Formatter.Include_Time_Fraction := Enabled;
+   end Set_Time_Fraction;
 
    procedure Clear (Self : in out Memory_Sink) is
    begin

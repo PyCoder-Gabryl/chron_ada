@@ -52,17 +52,34 @@ package body ChronAda.Formatters is
      (Self : in Plain_Formatter;
       Rec  : in ChronAda.Records.Log_Record) return String
    is
-      Result : Unbounded_String :=
+      Use_Fraction : constant Boolean := Self.Include_Time_Fraction or else Rec.Verbose;
+      Result       : Unbounded_String :=
         To_Unbounded_String
-          (Format_Timestamp (Rec.Timestamp, Self.Include_Time_Fraction)
+          (Format_Timestamp (Rec.Timestamp, Use_Fraction)
            & " "
            & ChronAda.Levels.To_Label (Rec.Level));
-      First_Field : Boolean := True;
+      First_Field  : Boolean := True;
    begin
       if Length (Rec.Logger_Name) > 0 then
          Append (Result, " [");
          Append (Result, Rec.Logger_Name);
          Append (Result, "]");
+      end if;
+
+      if Rec.Verbose and then (Length (Rec.Source) > 0 or else Length (Rec.Task_Name) > 0) then
+         Append (Result, " (");
+         if Length (Rec.Source) > 0 then
+            Append (Result, "src=");
+            Append (Result, Rec.Source);
+         end if;
+         if Length (Rec.Source) > 0 and then Length (Rec.Task_Name) > 0 then
+            Append (Result, " ");
+         end if;
+         if Length (Rec.Task_Name) > 0 then
+            Append (Result, "task=");
+            Append (Result, Rec.Task_Name);
+         end if;
+         Append (Result, ")");
       end if;
 
       Append (Result, " ");

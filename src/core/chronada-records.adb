@@ -25,7 +25,10 @@ package body ChronAda.Records is
       Level       : in Level_Type;
       Message     : in String;
       Fields      : in Field_Array := No_Fields;
-      Logger_Name : in String      := "") return Log_Record
+      Logger_Name : in String      := "";
+      Verbose     : in Boolean     := False;
+      Task_Name   : in String      := "";
+      Source      : in String      := "") return Log_Record
    is
       Rec : Log_Record;
    begin
@@ -33,6 +36,9 @@ package body ChronAda.Records is
       Rec.Level       := Level;
       Rec.Logger_Name := To_Unbounded_String (Logger_Name);
       Rec.Message     := To_Unbounded_String (Message);
+      Rec.Verbose     := Verbose;
+      Rec.Task_Name   := To_Unbounded_String (Task_Name);
+      Rec.Source      := To_Unbounded_String (Source);
 
       if Fields'Length > 0 then
          Rec.Fields.Reserve_Capacity (Fields'Length);

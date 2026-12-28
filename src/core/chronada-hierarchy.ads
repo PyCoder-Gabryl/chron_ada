@@ -6,9 +6,9 @@
 --  LICENSE:          Apache License 2.0
 --  ============================================================================
 --  DESCRIPTION:      Hierarchia nazwanych loggerów (np. App.Network.HTTP)
---                    z dziedziczeniem poziomów w dół od korzenia (root)
---                    oraz porównywaniem nazw bez rozróżniania wielkości liter
---                    (zgodnie z konwencją języka Ada).
+--                    z dziedziczeniem poziomów i Verbose, wyciszaniem gałęzi
+--                    (Mute/Unmute), trybem Focus oraz dopasowaniem nazw
+--                    bez rozróżniania wielkości liter (zgodnie z Adą).
 --  ============================================================================
 --  PATH:             src/core/chronada-hierarchy.ads
 --  CREATED:          2026-12-27
@@ -36,25 +36,74 @@ package ChronAda.Hierarchy is
    --  REJESTR PROGÓW HIERARCHICZNYCH (THREAD-SAFE)
    --  =========================================================================
 
-   --  Ustawia globalny poziom korzenia (root).
    procedure Set_Root_Level (Level : in Level_Type);
 
-   --  Zwraca globalny poziom korzenia (root).
    function Get_Root_Level return Level_Type;
 
-   --  Nadpisuje próg dla wskazanej gałęzi ("" / "root" zmienia root).
    procedure Set_Branch_Level
      (Name  : in String;
       Level : in Level_Type);
 
-   --  Usuwa lokalne nadpisanie gałęzi, przywracając dziedziczenie od rodzica.
-   --  Dla korzenia przywraca domyślny próg Level_Info.
    procedure Reset_Branch_Level (Name : in String);
 
-   --  Wyznacza efektywny próg dla gałęzi idąc w górę po kropkach aż do root.
    function Effective_Level (Name : in String) return Level_Type;
 
-   --  Usuwa wszystkie lokalne nadpisania gałęzi (zachowując poziom root).
    procedure Clear_Branches;
+
+   --  =========================================================================
+   --  VERBOSE (GLOBALNIE / PER GAŁĄŹ / PER KOMUNIKAT)
+   --  =========================================================================
+
+   procedure Set_Root_Verbose (Enabled : in Boolean);
+
+   function Get_Root_Verbose return Boolean;
+
+   procedure Set_Branch_Verbose
+     (Name    : in String;
+      Enabled : in Boolean);
+
+   procedure Reset_Branch_Verbose (Name : in String);
+
+   function Effective_Verbose
+     (Name         : in String;
+      Call_Verbose : in Boolean := False) return Boolean;
+
+   --  =========================================================================
+   --  MUTE / UNMUTE ORAZ FOCUS
+   --  =========================================================================
+
+   --  Wycisza gałąź. Newly_Muted = True tylko przy pierwszym przejściu w stan
+   --  wyciszenia (gwarantuje jednorazowe powiadomienie bez duplikatów).
+   procedure Mute_Branch
+     (Name        : in  String;
+      Newly_Muted : out Boolean);
+
+   --  Cofa wyciszenie gałęzi. Was_Muted = True jeśli była wcześniej wyciszona.
+   procedure Unmute_Branch
+     (Name      : in  String;
+      Was_Muted : out Boolean);
+
+   function Is_Muted (Name : in String) return Boolean;
+
+   --  Aktywuje tryb Focus na wskazanej gałęzi i jej potomkach.
+   --  Changed = True gdy stan Focus uległ zmianie (dla jednorazowego komunikatu).
+   procedure Set_Focus
+     (Name           : in  String;
+      Allow_Critical : in  Boolean := True;
+      Changed        : out Boolean);
+
+   procedure Clear_Focus (Was_Active : out Boolean);
+
+   function Is_Focused return Boolean;
+
+   function Focus_Target return String;
+
+   --  Zbiorczy filtr wykonywany przed założeniem zamka I/O:
+   --  1) Focus (z opcjonalnym przepuszczaniem >= Level_Critical)
+   --  2) Mute (dziedziczone z rodzica)
+   --  3) Effective_Level
+   function Should_Emit
+     (Name  : in String;
+      Level : in Level_Type) return Boolean;
 
 end ChronAda.Hierarchy;
