@@ -1,15 +1,12 @@
 --  ============================================================================
---  PROJECT:          ChronAda Logger
+--  PROJECT:          chron_ada
 --  AUTHOR:           PyCoder Gabryl
---  EMAIL:            pycoder.gabryl@gmail.com
---  GITHUB:           https://github.com/PyCoder-Gabryl
 --  LICENSE:          Apache License 2.0
 --  ============================================================================
 --  DESCRIPTION:      Wewnętrzny dyspozytor I/O dla ChronAda.
---                    Łączy hierarchiczne filtrowanie progów (ChronAda.Hierarchy),
---                    synchronizację wielowątkową, domyślne sinki (Console_Sink,
---                    File_Sink, wbudowany Memory_Sink) oraz rejestr dodatkowych
---                    sinków zewnętrznych (Sink_Access).
+--                    Łączy hierarchiczne filtrowanie (Focus, Mute, poziomy),
+--                    tryby pracy, metadane Verbose, synchronizację wątkową,
+--                    domyślne sinki (Console, File, Memory) oraz sinki własne.
 --  ============================================================================
 --  PATH:             src/driver/chronada-io.ads
 --  CREATED:          2026-12-16
@@ -21,10 +18,9 @@ package ChronAda.IO is
    pragma SPARK_Mode (Off);
 
    --  =========================================================================
-   --  SESJA I POZIOMY
+   --  SESJA, TRYBY I POZIOMY
    --  =========================================================================
 
-   --  Otwiera nową sesję loggera (zamykając ewentualną poprzednią).
    procedure Open_Session
      (Log_Dir     : in String;
       Min_Level   : in Level_Type;
@@ -32,17 +28,53 @@ package ChronAda.IO is
       Use_Console : in Boolean := True;
       Use_Memory  : in Boolean := False);
 
-   --  Zapisuje końcowy znacznik sesji i bezpiecznie zamyka aktywny plik.
    procedure Close_Session;
 
-   --  Ustawia globalny minimalny poziom filtrowania (root).
+   procedure Set_Mode (Mode : in Mode_Type);
+
+   function Get_Mode return Mode_Type;
+
    procedure Set_Min_Level (Min_Level : in Level_Type);
 
-   --  Pobiera globalny minimalny poziom filtrowania (root).
    function Get_Min_Level return Level_Type;
 
-   --  Włącza lub wyłącza domyślne wyjście na terminal.
    procedure Set_Console_Enabled (Enabled : in Boolean);
+
+   procedure Set_Time_Fraction (Enabled : in Boolean);
+
+   --  =========================================================================
+   --  VERBOSE, MUTE / UNMUTE ORAZ FOCUS
+   --  =========================================================================
+
+   procedure Set_Root_Verbose (Enabled : in Boolean);
+
+   function Get_Root_Verbose return Boolean;
+
+   procedure Set_Branch_Verbose
+     (Name    : in String;
+      Enabled : in Boolean);
+
+   procedure Reset_Branch_Verbose (Name : in String);
+
+   function Effective_Verbose
+     (Name         : in String;
+      Call_Verbose : in Boolean := False) return Boolean;
+
+   procedure Mute_Branch (Name : in String);
+
+   procedure Unmute_Branch (Name : in String);
+
+   function Is_Muted (Name : in String) return Boolean;
+
+   procedure Set_Focus
+     (Name           : in String;
+      Allow_Critical : in Boolean := True);
+
+   procedure Clear_Focus;
+
+   function Is_Focused return Boolean;
+
+   function Focus_Target return String;
 
    --  =========================================================================
    --  WBUDOWANY MEMORY_SINK (API TESTOWE)
@@ -71,19 +103,16 @@ package ChronAda.IO is
    --  DODATKOWE SINKI I ZAPIS
    --  =========================================================================
 
-   --  Rejestruje dodatkowy sink. Obiekt wskazywany przez Sink musi istnieć
-   --  dłużej niż rejestracja. Wewnątrz Sink.Write nie wolno wołać ChronAda.*.
    procedure Register_Sink (Sink : in ChronAda.Sinks.Sink_Access);
 
-   --  Usuwa wszystkie dodatkowo zarejestrowane sinki (bez zamykania domyślnych).
    procedure Clear_Extra_Sinks;
 
-   --  Buduje Log_Record i wysyła go do aktywnych sinków po sprawdzeniu
-   --  efektywnego progu gałęzi w ChronAda.Hierarchy.
    procedure Write_Entry
      (Level       : in Level_Type;
       Message     : in String;
       Fields      : in Field_Array := No_Fields;
-      Logger_Name : in String      := "");
+      Logger_Name : in String      := "";
+      Verbose     : in Boolean     := False;
+      Source      : in String      := "");
 
 end ChronAda.IO;

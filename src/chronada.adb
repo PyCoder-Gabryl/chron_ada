@@ -1,13 +1,12 @@
 --  ============================================================================
---  PROJECT:          ChronAda Logger
+--  PROJECT:          chron_ada
 --  AUTHOR:           PyCoder Gabryl
---  EMAIL:            pycoder.gabryl@gmail.com
---  GITHUB:           https://github.com/PyCoder-Gabryl
 --  LICENSE:          Apache License 2.0
 --  ============================================================================
 --  DESCRIPTION:      Implementacja głównego interfejsu biblioteki ChronAda.
 --                    Łączy konstruktory pól, hierarchiczne loggery,
---                    dyspozytor ChronAda.IO oraz wbudowane API Memory_Sink.
+--                    kontrolę wyjścia (Verbose, Mute/Unmute, Focus),
+--                    tryby pracy, logowanie wyjątków oraz API Memory_Sink.
 --  ============================================================================
 --  PATH:             src/chronada.adb
 --  CREATED:          2026-12-16
@@ -20,6 +19,70 @@ package body ChronAda is
    pragma SPARK_Mode (Off);
 
    use Ada.Strings.Unbounded;
+
+   --  Deklaracje zapowiadające procedur pomocniczych wymagane przez -gnatys.
+   function Format_Source (File : in String; Line : in Positive) return String;
+   procedure Emit_Exception_Internal
+     (Logger_Name  : in String;
+      E            : in Ada.Exceptions.Exception_Occurrence;
+      Message      : in String;
+      Level        : in Level_Type;
+      Fields       : in Field_Array;
+      Include_Info : in Boolean;
+      Verbose      : in Boolean;
+      Source_File  : in String;
+      Source_Line  : in Positive);
+
+   --  =========================================================================
+   --  POMOCNICZE FUNKCJE WEWNĘTRZNE
+   --  =========================================================================
+
+   function Format_Source (File : in String; Line : in Positive) return String is
+      Img : constant String := Positive'Image (Line);
+   begin
+      if File'Length = 0 then
+         return "";
+      end if;
+      return File & ":" & Img (Img'First + 1 .. Img'Last);
+   end Format_Source;
+
+   procedure Emit_Exception_Internal
+     (Logger_Name  : in String;
+      E            : in Ada.Exceptions.Exception_Occurrence;
+      Message      : in String;
+      Level        : in Level_Type;
+      Fields       : in Field_Array;
+      Include_Info : in Boolean;
+      Verbose      : in Boolean;
+      Source_File  : in String;
+      Source_Line  : in Positive)
+   is
+      Use_Info   : constant Boolean := Include_Info or else Verbose;
+      Extra_Size : constant Natural := (if Use_Info then 3 else 2);
+      All_Fields : Field_Array (1 .. Extra_Size + Fields'Length);
+      Final_Msg  : constant String  :=
+        (if Message'Length > 0 then Message
+         else Ada.Exceptions.Exception_Name (E) & ": " & Ada.Exceptions.Exception_Message (E));
+   begin
+      All_Fields (1) := KV ("exception", Ada.Exceptions.Exception_Name (E));
+      All_Fields (2) := KV ("exc_msg", Ada.Exceptions.Exception_Message (E));
+
+      if Use_Info then
+         All_Fields (3) := KV ("exc_info", Ada.Exceptions.Exception_Information (E));
+      end if;
+
+      if Fields'Length > 0 then
+         All_Fields (Extra_Size + 1 .. All_Fields'Last) := Fields;
+      end if;
+
+      ChronAda.IO.Write_Entry
+        (Level       => Level,
+         Message     => Final_Msg,
+         Fields      => All_Fields,
+         Logger_Name => Logger_Name,
+         Verbose     => Verbose,
+         Source      => Format_Source (Source_File, Source_Line));
+   end Emit_Exception_Internal;
 
    --  =========================================================================
    --  KONSTRUKTORY I AKCESORY PÓL KONTEKSTOWYCH
@@ -57,7 +120,7 @@ package body ChronAda is
    end Is_Sensitive;
 
    --  =========================================================================
-   --  ZARZĄDZANIE SESJĄ I KONFIGURACJĄ GLOBALNĄ
+   --  ZARZĄDZANIE SESJĄ, TRYBAMI I KONFIGURACJĄ GLOBALNĄ
    --  =========================================================================
 
    procedure Init
@@ -80,6 +143,16 @@ package body ChronAda is
       ChronAda.IO.Close_Session;
    end Shutdown;
 
+   procedure Set_Mode (Mode : in Mode_Type) is
+   begin
+      ChronAda.IO.Set_Mode (Mode => Mode);
+   end Set_Mode;
+
+   function Current_Mode return Mode_Type is
+   begin
+      return ChronAda.IO.Get_Mode;
+   end Current_Mode;
+
    procedure Set_Level (Min_Level : in Level_Type) is
    begin
       ChronAda.IO.Set_Min_Level (Min_Level => Min_Level);
@@ -94,6 +167,62 @@ package body ChronAda is
    begin
       ChronAda.IO.Set_Console_Enabled (Enabled => Enabled);
    end Set_Console_Enabled;
+
+   procedure Set_Time_Fraction (Enabled : in Boolean) is
+   begin
+      ChronAda.IO.Set_Time_Fraction (Enabled => Enabled);
+   end Set_Time_Fraction;
+
+   --  =========================================================================
+   --  KONTROLA WYJŚCIA: VERBOSE, MUTE / UNMUTE, FOCUS
+   --  =========================================================================
+
+   procedure Set_Verbose (Enabled : in Boolean) is
+   begin
+      ChronAda.IO.Set_Root_Verbose (Enabled => Enabled);
+   end Set_Verbose;
+
+   function Current_Verbose return Boolean is
+   begin
+      return ChronAda.IO.Get_Root_Verbose;
+   end Current_Verbose;
+
+   procedure Mute (Name : in String) is
+   begin
+      ChronAda.IO.Mute_Branch (Name => Name);
+   end Mute;
+
+   procedure Unmute (Name : in String) is
+   begin
+      ChronAda.IO.Unmute_Branch (Name => Name);
+   end Unmute;
+
+   function Is_Muted (Name : in String) return Boolean is
+   begin
+      return ChronAda.IO.Is_Muted (Name => Name);
+   end Is_Muted;
+
+   procedure Focus
+     (Name           : in String;
+      Allow_Critical : in Boolean := True) is
+   begin
+      ChronAda.IO.Set_Focus (Name => Name, Allow_Critical => Allow_Critical);
+   end Focus;
+
+   procedure Clear_Focus is
+   begin
+      ChronAda.IO.Clear_Focus;
+   end Clear_Focus;
+
+   function Is_Focused return Boolean is
+   begin
+      return ChronAda.IO.Is_Focused;
+   end Is_Focused;
+
+   function Focus_Target return String is
+   begin
+      return ChronAda.IO.Focus_Target;
+   end Focus_Target;
 
    --  =========================================================================
    --  HIERARCHIA LOGGERÓW (GAŁĘZIE)
@@ -131,119 +260,341 @@ package body ChronAda is
       ChronAda.Hierarchy.Clear_Branches;
    end Reset_All_Branch_Levels;
 
-   procedure Emit
+   procedure Set_Verbose
      (Self    : in Logger_Type;
-      Level   : in Level_Type;
-      Message : in String;
-      Fields  : in Field_Array := No_Fields) is
+      Enabled : in Boolean) is
+   begin
+      ChronAda.IO.Set_Branch_Verbose (Name => To_String (Self.Name), Enabled => Enabled);
+   end Set_Verbose;
+
+   procedure Reset_Verbose (Self : in Logger_Type) is
+   begin
+      ChronAda.IO.Reset_Branch_Verbose (Name => To_String (Self.Name));
+   end Reset_Verbose;
+
+   function Effective_Verbose (Self : in Logger_Type) return Boolean is
+   begin
+      return ChronAda.IO.Effective_Verbose (Name => To_String (Self.Name));
+   end Effective_Verbose;
+
+   procedure Mute (Self : in Logger_Type) is
+   begin
+      ChronAda.IO.Mute_Branch (Name => To_String (Self.Name));
+   end Mute;
+
+   procedure Unmute (Self : in Logger_Type) is
+   begin
+      ChronAda.IO.Unmute_Branch (Name => To_String (Self.Name));
+   end Unmute;
+
+   function Is_Muted (Self : in Logger_Type) return Boolean is
+   begin
+      return ChronAda.IO.Is_Muted (Name => To_String (Self.Name));
+   end Is_Muted;
+
+   procedure Focus
+     (Self           : in Logger_Type;
+      Allow_Critical : in Boolean := True) is
+   begin
+      ChronAda.IO.Set_Focus (Name => To_String (Self.Name), Allow_Critical => Allow_Critical);
+   end Focus;
+
+   procedure Emit
+     (Self        : in Logger_Type;
+      Level       : in Level_Type;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line) is
    begin
       ChronAda.IO.Write_Entry
         (Level       => Level,
          Message     => Message,
          Fields      => Fields,
-         Logger_Name => To_String (Self.Name));
+         Logger_Name => To_String (Self.Name),
+         Verbose     => Verbose,
+         Source      => Format_Source (Source_File, Source_Line));
    end Emit;
 
    procedure Trace
-     (Self    : in Logger_Type;
-      Message : in String;
-      Fields  : in Field_Array := No_Fields) is
+     (Self        : in Logger_Type;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line) is
    begin
-      Self.Emit (Level => Level_Trace, Message => Message, Fields => Fields);
+      Self.Emit
+        (Level       => Level_Trace,
+         Message     => Message,
+         Fields      => Fields,
+         Verbose     => Verbose,
+         Source_File => Source_File,
+         Source_Line => Source_Line);
    end Trace;
 
    procedure Debug
-     (Self    : in Logger_Type;
-      Message : in String;
-      Fields  : in Field_Array := No_Fields) is
+     (Self        : in Logger_Type;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line) is
    begin
-      Self.Emit (Level => Level_Debug, Message => Message, Fields => Fields);
+      Self.Emit
+        (Level       => Level_Debug,
+         Message     => Message,
+         Fields      => Fields,
+         Verbose     => Verbose,
+         Source_File => Source_File,
+         Source_Line => Source_Line);
    end Debug;
 
    procedure Info
-     (Self    : in Logger_Type;
-      Message : in String;
-      Fields  : in Field_Array := No_Fields) is
+     (Self        : in Logger_Type;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line) is
    begin
-      Self.Emit (Level => Level_Info, Message => Message, Fields => Fields);
+      Self.Emit
+        (Level       => Level_Info,
+         Message     => Message,
+         Fields      => Fields,
+         Verbose     => Verbose,
+         Source_File => Source_File,
+         Source_Line => Source_Line);
    end Info;
 
    procedure Warn
-     (Self    : in Logger_Type;
-      Message : in String;
-      Fields  : in Field_Array := No_Fields) is
+     (Self        : in Logger_Type;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line) is
    begin
-      Self.Emit (Level => Level_Warn, Message => Message, Fields => Fields);
+      Self.Emit
+        (Level       => Level_Warn,
+         Message     => Message,
+         Fields      => Fields,
+         Verbose     => Verbose,
+         Source_File => Source_File,
+         Source_Line => Source_Line);
    end Warn;
 
    procedure Error
-     (Self    : in Logger_Type;
-      Message : in String;
-      Fields  : in Field_Array := No_Fields) is
+     (Self        : in Logger_Type;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line) is
    begin
-      Self.Emit (Level => Level_Error, Message => Message, Fields => Fields);
+      Self.Emit
+        (Level       => Level_Error,
+         Message     => Message,
+         Fields      => Fields,
+         Verbose     => Verbose,
+         Source_File => Source_File,
+         Source_Line => Source_Line);
    end Error;
 
    procedure Critical
-     (Self    : in Logger_Type;
-      Message : in String;
-      Fields  : in Field_Array := No_Fields) is
+     (Self        : in Logger_Type;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line) is
    begin
-      Self.Emit (Level => Level_Critical, Message => Message, Fields => Fields);
+      Self.Emit
+        (Level       => Level_Critical,
+         Message     => Message,
+         Fields      => Fields,
+         Verbose     => Verbose,
+         Source_File => Source_File,
+         Source_Line => Source_Line);
    end Critical;
 
    procedure Fatal
-     (Self    : in Logger_Type;
-      Message : in String;
-      Fields  : in Field_Array := No_Fields) is
+     (Self        : in Logger_Type;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line) is
    begin
-      Self.Critical (Message => Message, Fields => Fields);
+      Self.Critical
+        (Message     => Message,
+         Fields      => Fields,
+         Verbose     => Verbose,
+         Source_File => Source_File,
+         Source_Line => Source_Line);
    end Fatal;
+
+   procedure Log_Exception
+     (Self         : in Logger_Type;
+      E            : in Ada.Exceptions.Exception_Occurrence;
+      Message      : in String      := "";
+      Level        : in Level_Type  := Level_Error;
+      Fields       : in Field_Array := No_Fields;
+      Include_Info : in Boolean     := False;
+      Verbose      : in Boolean     := False;
+      Source_File  : in String      := GNAT.Source_Info.File;
+      Source_Line  : in Positive    := GNAT.Source_Info.Line) is
+   begin
+      Emit_Exception_Internal
+        (Logger_Name  => To_String (Self.Name),
+         E            => E,
+         Message      => Message,
+         Level        => Level,
+         Fields       => Fields,
+         Include_Info => Include_Info,
+         Verbose      => Verbose,
+         Source_File  => Source_File,
+         Source_Line  => Source_Line);
+   end Log_Exception;
 
    --  =========================================================================
    --  GLOBALNE WYWOŁANIA LOGOWANIA (ROOT)
    --  =========================================================================
 
    procedure Emit
-     (Level   : in Level_Type;
-      Message : in String;
-      Fields  : in Field_Array := No_Fields) is
+     (Level       : in Level_Type;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line) is
    begin
       ChronAda.IO.Write_Entry
         (Level   => Level,
          Message => Message,
-         Fields  => Fields);
+         Fields  => Fields,
+         Verbose => Verbose,
+         Source  => Format_Source (Source_File, Source_Line));
    end Emit;
 
-   procedure Trace (Message : in String; Fields : in Field_Array := No_Fields) is
+   procedure Trace
+     (Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line) is
    begin
-      Emit (Level => Level_Trace, Message => Message, Fields => Fields);
+      Emit
+        (Level       => Level_Trace,
+         Message     => Message,
+         Fields      => Fields,
+         Verbose     => Verbose,
+         Source_File => Source_File,
+         Source_Line => Source_Line);
    end Trace;
 
-   procedure Debug (Message : in String; Fields : in Field_Array := No_Fields) is
+   procedure Debug
+     (Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line) is
    begin
-      Emit (Level => Level_Debug, Message => Message, Fields => Fields);
+      Emit
+        (Level       => Level_Debug,
+         Message     => Message,
+         Fields      => Fields,
+         Verbose     => Verbose,
+         Source_File => Source_File,
+         Source_Line => Source_Line);
    end Debug;
 
-   procedure Info (Message : in String; Fields : in Field_Array := No_Fields) is
+   procedure Info
+     (Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line) is
    begin
-      Emit (Level => Level_Info, Message => Message, Fields => Fields);
+      Emit
+        (Level       => Level_Info,
+         Message     => Message,
+         Fields      => Fields,
+         Verbose     => Verbose,
+         Source_File => Source_File,
+         Source_Line => Source_Line);
    end Info;
 
-   procedure Warn (Message : in String; Fields : in Field_Array := No_Fields) is
+   procedure Warn
+     (Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line) is
    begin
-      Emit (Level => Level_Warn, Message => Message, Fields => Fields);
+      Emit
+        (Level       => Level_Warn,
+         Message     => Message,
+         Fields      => Fields,
+         Verbose     => Verbose,
+         Source_File => Source_File,
+         Source_Line => Source_Line);
    end Warn;
 
-   procedure Error (Message : in String; Fields : in Field_Array := No_Fields) is
+   procedure Error
+     (Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line) is
    begin
-      Emit (Level => Level_Error, Message => Message, Fields => Fields);
+      Emit
+        (Level       => Level_Error,
+         Message     => Message,
+         Fields      => Fields,
+         Verbose     => Verbose,
+         Source_File => Source_File,
+         Source_Line => Source_Line);
    end Error;
 
-   procedure Critical (Message : in String; Fields : in Field_Array := No_Fields) is
+   procedure Critical
+     (Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line) is
    begin
-      Emit (Level => Level_Critical, Message => Message, Fields => Fields);
+      Emit
+        (Level       => Level_Critical,
+         Message     => Message,
+         Fields      => Fields,
+         Verbose     => Verbose,
+         Source_File => Source_File,
+         Source_Line => Source_Line);
    end Critical;
+
+   procedure Log_Exception
+     (E            : in Ada.Exceptions.Exception_Occurrence;
+      Message      : in String      := "";
+      Level        : in Level_Type  := Level_Error;
+      Fields       : in Field_Array := No_Fields;
+      Include_Info : in Boolean     := False;
+      Verbose      : in Boolean     := False;
+      Source_File  : in String      := GNAT.Source_Info.File;
+      Source_Line  : in Positive    := GNAT.Source_Info.Line) is
+   begin
+      Emit_Exception_Internal
+        (Logger_Name  => "",
+         E            => E,
+         Message      => Message,
+         Level        => Level,
+         Fields       => Fields,
+         Include_Info => Include_Info,
+         Verbose      => Verbose,
+         Source_File  => Source_File,
+         Source_Line  => Source_Line);
+   end Log_Exception;
 
    --  =========================================================================
    --  API TESTOWE (WBUDOWANY MEMORY_SINK)

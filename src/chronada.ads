@@ -1,20 +1,21 @@
 --  ============================================================================
---  PROJECT:          ChronAda Logger
+--  PROJECT:          chron_ada
 --  AUTHOR:           PyCoder Gabryl
---  EMAIL:            pycoder.gabryl@gmail.com
---  GITHUB:           https://github.com/PyCoder-Gabryl
 --  LICENSE:          Apache License 2.0
 --  ============================================================================
 --  DESCRIPTION:      Główny, publiczny interfejs biblioteki ChronAda.
 --                    Udostępnia liczbowe poziomy logowania (0 .. 100),
---                    pola kontekstowe klucz-wartość (w tym wrażliwe),
---                    hierarchiczne loggery (Log.Get ("App.Network")),
---                    zarządzanie sesją oraz wbudowany bufor testowy pamięci.
+--                    pola kontekstowe (w tym wrażliwe), hierarchiczne loggery,
+--                    kontrolę wyjścia (Verbose, Mute/Unmute, Focus), tryby
+--                    pracy (dev/test/prod/simulation_prod), logowanie wyjątków
+--                    oraz wbudowany bufor testowy Memory_Sink.
 --  ============================================================================
 --  PATH:             src/chronada.ads
 --  CREATED:          2026-12-16
 --  ============================================================================
 
+with Ada.Exceptions;
+with GNAT.Source_Info;
 private with Ada.Strings.Unbounded;
 
 package ChronAda is
@@ -24,9 +25,6 @@ package ChronAda is
    --  SEKCJA DEFINICJI
    --  =========================================================================
 
-   --  Liczbowa skala ważności komunikatów (0 .. 100).
-   --  Odstępy co 10 pozwalają dodawać własne poziomy pomiędzy standardowymi
-   --  (np. AUDIT => 35 między Level_Info i Level_Warn) bez zmiany API.
    type Level_Type is range 0 .. 100;
 
    Level_Trace    : constant Level_Type := 10;
@@ -35,52 +33,38 @@ package ChronAda is
    Level_Warn     : constant Level_Type := 40;
    Level_Error    : constant Level_Type := 50;
    Level_Critical : constant Level_Type := 60;
+   Level_Fatal    : constant Level_Type := Level_Critical;
 
-   --  Alias dla poziomu krytycznego zgodny z konwencją Fatal.
-   Level_Fatal : constant Level_Type := Level_Critical;
+   --  Gotowe profile pracy aplikacji.
+   type Mode_Type is (Mode_Dev, Mode_Test, Mode_Prod, Mode_Simulation_Prod);
 
-   --  Ograniczona pojemność bufora Memory_Sink (bezpieczny brak trybu bez limitu).
    subtype Memory_Capacity is Positive range 1 .. 100_000;
    Default_Memory_Capacity : constant Memory_Capacity := 1_000;
 
-   --  Pojedyncze pole kontekstowe (klucz -> wartość + flaga wrażliwości).
    type Field_Type is private;
-
-   --  Uporządkowana tablica pól kontekstowych przekazywana do wywołań logowania.
    type Field_Array is array (Positive range <>) of Field_Type;
-
-   --  Pusta lista pól domyślna dla wywołań bez kontekstu.
    No_Fields : constant Field_Array;
 
-   --  Uchwyt na nazwaną gałąź loggera (np. Log.Get ("App.Network")).
    type Logger_Type is tagged private;
 
    --  =========================================================================
    --  KONSTRUKTORY I AKCESORY PÓL KONTEKSTOWYCH
    --  =========================================================================
 
-   --  Tworzy zwykłe pole kontekstowe (np. KV ("status", "200")).
    function KV (Key : in String; Value : in String) return Field_Type;
 
-   --  Tworzy pole wrażliwe, które formattery maskują (np. "***").
    function Secret (Key : in String; Value : in String) return Field_Type;
 
-   --  Zwraca nazwę klucza pola kontekstowego.
    function Key_Of (Field : in Field_Type) return String;
 
-   --  Zwraca wartość pola kontekstowego.
    function Value_Of (Field : in Field_Type) return String;
 
-   --  Informuje, czy pole zostało oznaczone jako wrażliwe.
    function Is_Sensitive (Field : in Field_Type) return Boolean;
 
    --  =========================================================================
-   --  ZARZĄDZANIE SESJĄ I KONFIGURACJĄ GLOBALNĄ
+   --  ZARZĄDZANIE SESJĄ, TRYBAMI I KONFIGURACJĄ GLOBALNĄ
    --  =========================================================================
 
-   --  Inicjalizuje sesję loggera, ustawia minimalny poziom oraz aktywne sinki.
-   --  Jeśli Log_Dir jest pusty (""), logi nie są zapisywane do pliku.
-   --  Use_Console => False wycisza terminal (przydatne w testach z Memory_Sink).
    procedure Init
      (Log_Dir     : in String     := "logs";
       Min_Level   : in Level_Type := Level_Info;
@@ -88,139 +72,275 @@ package ChronAda is
       Use_Console : in Boolean    := True;
       Use_Memory  : in Boolean    := False);
 
-   --  Zapisuje znacznik końca sesji i bezpiecznie zamyka plik logu.
    procedure Shutdown;
 
-   --  Zmienia globalny minimalny próg logowania (root).
+   procedure Set_Mode (Mode : in Mode_Type);
+
+   function Current_Mode return Mode_Type
+     with Volatile_Function;
+
    procedure Set_Level (Min_Level : in Level_Type);
 
-   --  Zwraca aktualnie aktywny globalny minimalny poziom logowania (root).
    function Current_Level return Level_Type
      with Volatile_Function;
 
-   --  Włącza lub wyłącza domyślne wyjście na terminal.
    procedure Set_Console_Enabled (Enabled : in Boolean);
+
+   procedure Set_Time_Fraction (Enabled : in Boolean);
+
+   --  =========================================================================
+   --  KONTROLA WYJŚCIA: VERBOSE, MUTE / UNMUTE, FOCUS
+   --  =========================================================================
+
+   procedure Set_Verbose (Enabled : in Boolean);
+
+   function Current_Verbose return Boolean
+     with Volatile_Function;
+
+   procedure Mute (Name : in String);
+
+   procedure Unmute (Name : in String);
+
+   function Is_Muted (Name : in String) return Boolean
+     with Volatile_Function, SPARK_Mode => Off;
+
+   procedure Focus
+     (Name           : in String;
+      Allow_Critical : in Boolean := True);
+
+   procedure Clear_Focus;
+
+   function Is_Focused return Boolean
+     with Volatile_Function;
+
+   function Focus_Target return String
+     with Volatile_Function;
 
    --  =========================================================================
    --  HIERARCHIA LOGGERÓW (GAŁĘZIE)
    --  =========================================================================
 
-   --  Zwraca uchwyt na gałąź loggera (np. "App.Network").
-   --  Dopasowanie gałęzi nie rozróżnia wielkości liter (zgodnie z Adą).
    function Get (Name : in String) return Logger_Type;
 
-   --  Zwraca znormalizowaną nazwę gałęzi ("" dla korzenia).
    function Name_Of (Self : in Logger_Type) return String;
 
-   --  Nadpisuje próg dla tej gałęzi (dzieci bez nadpisania go dziedziczą).
    procedure Set_Level
      (Self      : in Logger_Type;
       Min_Level : in Level_Type);
 
-   --  Usuwa lokalne nadpisanie gałęzi (wraca do dziedziczenia od rodzica).
    procedure Reset_Level (Self : in Logger_Type);
 
-   --  Zwraca efektywny próg gałęzi (własny lub odziedziczony od rodzica/root).
    function Effective_Level (Self : in Logger_Type) return Level_Type
      with Volatile_Function, SPARK_Mode => Off;
 
-   --  Usuwa wszystkie lokalne nadpisania poziomów gałęzi.
    procedure Reset_All_Branch_Levels;
 
-   --  Metody logowania dla konkretnej gałęzi (notacja kropkowa).
-   procedure Emit
+   procedure Set_Verbose
      (Self    : in Logger_Type;
-      Level   : in Level_Type;
-      Message : in String;
-      Fields  : in Field_Array := No_Fields);
+      Enabled : in Boolean);
+
+   procedure Reset_Verbose (Self : in Logger_Type);
+
+   function Effective_Verbose (Self : in Logger_Type) return Boolean
+     with Volatile_Function, SPARK_Mode => Off;
+
+   procedure Mute (Self : in Logger_Type);
+
+   procedure Unmute (Self : in Logger_Type);
+
+   function Is_Muted (Self : in Logger_Type) return Boolean
+     with Volatile_Function, SPARK_Mode => Off;
+
+   procedure Focus
+     (Self           : in Logger_Type;
+      Allow_Critical : in Boolean := True);
+
+   procedure Emit
+     (Self        : in Logger_Type;
+      Level       : in Level_Type;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
 
    procedure Trace
-     (Self    : in Logger_Type;
-      Message : in String;
-      Fields  : in Field_Array := No_Fields);
+     (Self        : in Logger_Type;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
 
    procedure Debug
-     (Self    : in Logger_Type;
-      Message : in String;
-      Fields  : in Field_Array := No_Fields);
+     (Self        : in Logger_Type;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
 
    procedure Info
-     (Self    : in Logger_Type;
-      Message : in String;
-      Fields  : in Field_Array := No_Fields);
+     (Self        : in Logger_Type;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
 
    procedure Warn
-     (Self    : in Logger_Type;
-      Message : in String;
-      Fields  : in Field_Array := No_Fields);
+     (Self        : in Logger_Type;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
 
    procedure Error
-     (Self    : in Logger_Type;
-      Message : in String;
-      Fields  : in Field_Array := No_Fields);
+     (Self        : in Logger_Type;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
 
    procedure Critical
-     (Self    : in Logger_Type;
-      Message : in String;
-      Fields  : in Field_Array := No_Fields);
+     (Self        : in Logger_Type;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
 
    procedure Fatal
-     (Self    : in Logger_Type;
-      Message : in String;
-      Fields  : in Field_Array := No_Fields);
+     (Self        : in Logger_Type;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
+
+   procedure Log_Exception
+     (Self         : in Logger_Type;
+      E            : in Ada.Exceptions.Exception_Occurrence;
+      Message      : in String      := "";
+      Level        : in Level_Type  := Level_Error;
+      Fields       : in Field_Array := No_Fields;
+      Include_Info : in Boolean     := False;
+      Verbose      : in Boolean     := False;
+      Source_File  : in String      := GNAT.Source_Info.File;
+      Source_Line  : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
 
    --  =========================================================================
    --  GLOBALNE WYWOŁANIA LOGOWANIA (ROOT)
    --  =========================================================================
 
-   --  Zapisuje komunikat o zadanym poziomie ważności i opcjonalnym kontekście.
-   --  Nazwa Emit eliminuje kolizję z gotowym aliasem pakietu Log (log.ads).
    procedure Emit
-     (Level   : in Level_Type;
-      Message : in String;
-      Fields  : in Field_Array := No_Fields);
+     (Level       : in Level_Type;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
 
-   --  Skróty wywołań dla standardowych poziomów logowania.
-   procedure Trace (Message : in String; Fields : in Field_Array := No_Fields);
-   procedure Debug (Message : in String; Fields : in Field_Array := No_Fields);
-   procedure Info (Message : in String; Fields : in Field_Array := No_Fields);
-   procedure Warn (Message : in String; Fields : in Field_Array := No_Fields);
-   procedure Error (Message : in String; Fields : in Field_Array := No_Fields);
-   procedure Critical (Message : in String; Fields : in Field_Array := No_Fields);
+   procedure Trace
+     (Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
 
-   --  Alias proceduralny dla Critical — w Adzie bez narzutu wywołania.
-   procedure Fatal (Message : in String; Fields : in Field_Array := No_Fields) renames Critical;
+   procedure Debug
+     (Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
+
+   procedure Info
+     (Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
+
+   procedure Warn
+     (Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
+
+   procedure Error
+     (Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
+
+   procedure Critical
+     (Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
+
+   procedure Fatal
+     (Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line) renames Critical;
+
+   procedure Log_Exception
+     (E            : in Ada.Exceptions.Exception_Occurrence;
+      Message      : in String      := "";
+      Level        : in Level_Type  := Level_Error;
+      Fields       : in Field_Array := No_Fields;
+      Include_Info : in Boolean     := False;
+      Verbose      : in Boolean     := False;
+      Source_File  : in String      := GNAT.Source_Info.File;
+      Source_Line  : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
 
    --  =========================================================================
    --  API TESTOWE (WBUDOWANY MEMORY_SINK)
    --  =========================================================================
 
-   --  Włącza/wyłącza wbudowany bufor pamięciowy FIFO o ograniczonej pojemności.
    procedure Set_Memory_Sink
      (Enabled     : in Boolean;
       Max_Entries : in Memory_Capacity := Default_Memory_Capacity);
 
-   --  Czyści wszystkie zapisane wpisy oraz licznik odrzuconych w buforze FIFO.
    procedure Clear;
 
-   --  Zwraca łączną liczbę wpisów aktualnie przechowywanych w Memory_Sink.
    function Count return Natural
      with Volatile_Function;
 
-   --  Zwraca liczbę wpisów o dokładnym poziomie Level.
    function Count (Level : in Level_Type) return Natural
      with Volatile_Function;
 
-   --  Zwraca liczbę najstarszych wpisów usuniętych po przekroczeniu pojemności.
    function Memory_Dropped_Count return Natural
      with Volatile_Function;
 
-   --  Sprawdza, czy którakolwiek sformatowana linia zawiera Substring.
    function Contains (Substring : in String) return Boolean
      with Volatile_Function;
 
-   --  Sprawdza, czy linia o danym poziomie (lub >= przy Exact_Level => False)
-   --  zawiera Substring (z zamaskowanymi polami Secret).
    function Contains
      (Level       : in Level_Type;
       Substring   : in String;

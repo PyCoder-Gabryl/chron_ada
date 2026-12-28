@@ -51,13 +51,14 @@ printf "    • \033[1;37mCo staje się z AMU po inicjacji projektu Ada (krok [5
 printf "      Po wygenerowaniu Twojego projektu (CLI, TUI, GUI, SPARK lub Biblioteka: src/,\n"
 printf "      data/configs/*.adc, tests/, ci.yml, Git + hooki) \033[36mAMU przestaje być\033[0m\n"
 printf "      \033[36minstalatorem, a staje się wbudowanym silnikiem automatyzacji\033[0m w amu/.\n"
-printf "      Udostępnia 109 poleceń 'make': budowanie, AUnit, SPARK L1-L3, GNATcov,\n"
+printf "      Udostępnia 111 poleceń 'make': budowanie, AUnit, SPARK L1-L3, GNATcov,\n"
 printf "      zrzuty dla AI, workflow Git, wydania 'make release' i auto-aktualizacje.\n\n"
 
 printf "\033[1;36m  ▸ TRYB UPDATE (Bezpieczna aktualizacja w projekcie):\033[0m\n"
 printf "    • Porównuje wersję lokalną z GitHubem, pokazuje CHANGELOG nowej wersji\n"
 printf "      i blokuje niekompatybilny skok MAJOR bez potwierdzenia migracji.\n"
-printf "    • Pobiera nową wersję do /tmp i podmienia wyłącznie katalog amu/.\n"
+printf "    • Wykrywa wersję i przez globalne amu / amu-migrate.py wykonuje update lub pełną migrację.\n"
+printf "    • Obsługuje --dry-run, 2 listingi, punkt Git, backup w dump-txt/backup/ i raport w dump-txt/reports/.\n"
 printf "    • \033[32mEfekt:\033[0m najnowsze narzędzia AMU i sumy SHA-256 — Twój kod w src/,\n"
 printf "      testy w tests/, dane w data/ oraz *.gpr pozostają w 100%% nietknięte.\n\n"
 

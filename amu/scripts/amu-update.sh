@@ -199,9 +199,9 @@ PY
 (
     cd "$TARGET_DIR/amu"
     if command -v shasum >/dev/null 2>&1; then
-        find tools scripts hooks ide -type f | sort | xargs shasum -a 256 > .amu-checksums 2>/dev/null || true
+        find tools scripts hooks ide misc -type f | sort | xargs shasum -a 256 > .amu-checksums 2>/dev/null || true
     elif command -v sha256sum >/dev/null 2>&1; then
-        find tools scripts hooks ide -type f | sort | xargs sha256sum > .amu-checksums 2>/dev/null || true
+        find tools scripts hooks ide misc -type f | sort | xargs sha256sum > .amu-checksums 2>/dev/null || true
     fi
 )
 

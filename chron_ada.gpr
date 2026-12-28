@@ -20,7 +20,7 @@ library project Chron_ada is
    type Host_OS_Type is ("macos", "windows", "linux", "bsd", "others");
    Host_OS : Host_OS_Type := external ("ALIRE_HOST_OS", "others");
 
-   type Build_Mode_Type is ("debug", "release", "validation");
+   type Build_Mode_Type is ("debug", "release", "validation", "sanitized");
    Build_Mode : Build_Mode_Type := external ("BUILD_MODE", "debug");
 
    type SPARK_Mode_Type is ("Off", "On");
@@ -41,7 +41,7 @@ library project Chron_ada is
 
       Adc_Mode_Switches := ();
       case Build_Mode is
-         when "debug" | "validation" =>
+         when "debug" | "validation" | "sanitized" =>
             Adc_Mode_Switches := ("-gnatec=" & Config_Dir & "debug.adc");
          when "release" =>
             Adc_Mode_Switches := ("-gnatec=" & Config_Dir & "release.adc");
@@ -88,6 +88,15 @@ library project Chron_ada is
 
       Mode_Switches := ();
       case Build_Mode is
+         when "sanitized" =>
+            Mode_Switches :=
+              ("-g",
+               "-gnata",
+               "-gnato",
+               "-O1",
+               "-fno-omit-frame-pointer",
+               "-fsanitize=address",
+               "-fsanitize=undefined");
          when "debug" | "validation" =>
             Mode_Switches := ("-g", "-gnata", "-gnato", "-O0");
          when "release" =>
@@ -106,14 +115,20 @@ library project Chron_ada is
 
    package Pretty_Printer is
       for Switches ("Ada") use
-        ("-i3", "-W8", "-M120", "-cl3", "-nD", "-c3", "-A1", "-A2", "-A3", "-A4", "-kL", "-aM", "-pM", "-rnb");
+        ("-i3", "-W8", "-M120", "-cl3", "-nD", "-c3",
+         "-A1", "-A2", "-A3", "-A4", "-kL", "-aM", "-pM", "-rnb");
    end Pretty_Printer;
 
    package Prove is
-      Prove_Switches := ("--report=all", "-j0", "--prover=z3,cvc5", "--counterexamples=on", "--checks-as-errors=on");
+      Prove_Switches :=
+        ("--report=all",
+         "-j0",
+         "--prover=z3,cvc5",
+         "--counterexamples=on",
+         "--checks-as-errors=on");
 
       case Build_Mode is
-         when "debug" | "validation" =>
+         when "debug" | "validation" | "sanitized" =>
             for Proof_Switches ("Ada") use Prove_Switches & ("--level=1", "--timeout=15");
          when "release" =>
             for Proof_Switches ("Ada") use Prove_Switches & ("--level=2", "--steps=1000");
@@ -123,7 +138,8 @@ library project Chron_ada is
    package Metrics is
       for Default_Switches ("Ada") use
         ("-v", "-x", "-og", "chron_ada_metrics.txt",
-         "--complexity-all", "--lines-all", "--contract", "--post", "--contract-complexity", "--lines-spark");
+         "--complexity-all", "--lines-all", "--contract",
+         "--post", "--contract-complexity", "--lines-spark");
    end Metrics;
 
    package Gnattest is
@@ -151,6 +167,10 @@ library project Chron_ada is
 
       for Default_Switches ("gnatls") use ("-d");
    end Ide;
+
+   package Language_Server is
+      for Runtime_Source_Dir ("Ada") use "src";
+   end Language_Server;
 
    package Install is
       for Artifacts (".") use ("data");

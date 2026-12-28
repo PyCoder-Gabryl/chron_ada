@@ -1,5 +1,5 @@
 LANG=pl
-VERSION=3.9.0
+VERSION=3.9.1
 INSTALLED_DATE=2026-12-16
 UPSTREAM=https://github.com/PyCoder-Gabryl/ada-makefile-utils.git
 UPDATED_DATE=2026-12-28
