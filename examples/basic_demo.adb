@@ -12,6 +12,7 @@
 --  ============================================================================
 
 with Demo_Basics;
+with Demo_Config_Toml;
 with Demo_Hierarchy;
 with Demo_Output_Control;
 with Log;
@@ -29,6 +30,7 @@ begin
    Demo_Basics.Run;
    Demo_Hierarchy.Run;
    Demo_Output_Control.Run;
+   Demo_Config_Toml.Run;
 
    Log.Shutdown;
 end Basic_Demo;

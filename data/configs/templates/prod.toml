@@ -1,0 +1,33 @@
+#  ============================================================================
+#  ChronAda Logger - Szablon konfiguracyjny: PROD (produkcja)
+#  ----------------------------------------------------------------------------
+#  Bez kolorow ANSI, prog INFO, zapis do pliku z dokladnym czasem.
+#  ============================================================================
+
+[logger]
+mode = "prod"
+min_level = "INFO"
+verbose = false
+time_fraction = true
+
+[console]
+enabled = true
+colors = false
+
+[memory]
+enabled = false
+max_entries = 1000
+
+[file]
+log_dir = "logs"
+#  Pola zarezerwowane pod Paczke 5:
+#  formats = ["json"]
+#  on_start = "append_daily"
+
+[branches]
+#  W produkcji mozna np. wyciszyc gadatliwe moduly diagnostyczne:
+#  "App.Telemetry" = { level = "WARN" }
+
+[focus]
+target = ""
+allow_critical = true

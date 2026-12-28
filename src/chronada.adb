@@ -12,6 +12,7 @@
 --  CREATED:          2026-12-16
 --  ============================================================================
 
+with ChronAda.Config;
 with ChronAda.Hierarchy;
 with ChronAda.IO;
 
@@ -142,6 +143,18 @@ package body ChronAda is
    begin
       ChronAda.IO.Close_Session;
    end Shutdown;
+
+   procedure Load_Config (Path : in String) is
+   begin
+      ChronAda.Config.Load_File (Path => Path);
+   end Load_Config;
+
+   procedure Load_Config
+     (Path : in  String;
+      Ok   : out Boolean) is
+   begin
+      ChronAda.Config.Load_File (Path => Path, Ok => Ok);
+   end Load_Config;
 
    procedure Set_Mode (Mode : in Mode_Type) is
    begin

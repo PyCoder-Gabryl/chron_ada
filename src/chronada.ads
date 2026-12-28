@@ -74,6 +74,15 @@ package ChronAda is
 
    procedure Shutdown;
 
+   --  Ładuje konfigurację TOML (w razie błędu stosuje bezpieczny fallback).
+   procedure Load_Config (Path : in String)
+     with SPARK_Mode => Off;
+
+   procedure Load_Config
+     (Path : in  String;
+      Ok   : out Boolean)
+     with SPARK_Mode => Off;
+
    procedure Set_Mode (Mode : in Mode_Type);
 
    function Current_Mode return Mode_Type

@@ -339,10 +339,10 @@ Assert (Log.Contains (Error, "connection refused"));
   - [ ] Wyciszanie gałęzi, `Focus` na moduł i jednorazowe powiadomienie
   - [ ] Wygodne logowanie wyjątków
   - [ ] Tryby pracy: `dev`, `test`, `prod`, `simulation_prod`
-- [ ] **Paczka 4 — Konfiguracja TOML i szablony**
-  - [ ] Schemat konfiguracji TOML i loader oparty o `ada_toml`
-  - [ ] Gotowe szablony (`dev.toml`, `test.toml`, `prod.toml`, `simulation_prod.toml`)
-  - [ ] Spięcie konfiguracji z poziomami, gałęziami, sinkami, formatami i trybami
+- [x] **Paczka 4 — Konfiguracja TOML i szablony**
+  - [x] Schemat konfiguracji TOML i loader oparty o `ada_toml`
+  - [x] Gotowe szablony (`dev.toml`, `test.toml`, `prod.toml`, `simulation_prod.toml`)
+  - [x] Spięcie konfiguracji z poziomami, gałęziami, sinkami, formatami i trybami
 - [ ] **Paczka 5 — Wiele formatów i zarządzanie plikami**
   - [ ] Formaty `plain`, `json` (JSON Lines) i `fmd` (dowolna kombinacja naraz)
   - [ ] Opcja `split_by_level`

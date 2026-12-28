@@ -1,0 +1,31 @@
+#  ============================================================================
+#  ChronAda Logger - Szablon konfiguracyjny: TEST (testy automatyczne)
+#  ----------------------------------------------------------------------------
+#  Cicha konsola, brak pliku logu, aktywny Memory_Sink z pelnym zakresem TRACE.
+#  Idealny do deterministycznych testow jednostkowych AUnit.
+#  ============================================================================
+
+[logger]
+mode = "test"
+min_level = "TRACE"
+verbose = false
+time_fraction = false
+
+[console]
+enabled = false
+colors = false
+
+[memory]
+enabled = true
+max_entries = 500
+
+[file]
+#  Pusty katalog wylacza zapis do pliku podczas testow.
+log_dir = ""
+
+[branches]
+#  Brak domyslnych nadpisan - testy same ustawiaja potrzebne galezie.
+
+[focus]
+target = ""
+allow_critical = true
