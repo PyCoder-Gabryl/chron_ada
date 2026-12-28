@@ -1,4 +1,17 @@
 #!/usr/bin/env python3
+#  =============================================================================
+#  PROJECT:          Ada Makefile Utils Framework (AMU Engine)
+#  AUTHOR:           PyCoder Gabryl
+#  EMAIL:            pycoder.gabryl@gmail.com
+#  GITHUB:           https://github.com/PyCoder-Gabryl
+#  LICENSE:          Apache License 2.0
+#  -----------------------------------------------------------------------------
+#  DESCRIPTION:      Interaktywny konfigurator amu-config.toml oraz ~/.amu/user-config.toml.
+#  -----------------------------------------------------------------------------
+#  PATH:             amu/scripts/amu-config-update.py
+#  CREATED:          2026-12-14
+#  =============================================================================
+
 """Interaktywny konfigurator polityki aktualizacji (amu-config.toml) oraz profilu ~/.amu/user-config.toml."""
 
 import argparse
@@ -28,7 +41,7 @@ def configure_project(proj_dir: Path) -> int:
     auto = cfg.get("auto_check", True)
     days = cfg.get("check_interval_days", 7)
     last_chk = cfg.get("last_check_date", "") or "-"
-    ver = cfg.get("version", "2.1.0")
+    ver = cfg.get("version", "3.9.0")
 
     print("\n\033[1;36m======================================================================\033[0m")
     if lang == "pl":
@@ -46,6 +59,8 @@ def configure_project(proj_dir: Path) -> int:
         print("  \033[32m[3]\033[0m Co miesiąc (30 dni)")
         print("  \033[33m[4]\033[0m Wyłącz automatyczne sprawdzanie aktualizacji")
         print("  \033[36m[5]\033[0m Wymuś natychmiastowe sprawdzenie przy następnym poleceniu")
+        print("  \033[36m[6]\033[0m Przełącz sprawdzanie aktualizacji systemu (brew/Linux): " + ("TAK" if cfg.get("check_system_updates", False) else "NIE"))
+        print("  \033[36m[7]\033[0m Przełącz sprawdzanie aktualizacji vendor/: " + ("TAK" if cfg.get("check_vendor_updates", True) else "NIE"))
         print("  \033[90m--------------------------------------------------\033[0m")
         print("  \033[90m[0]\033[0m Powrót (bez zmian)")
         prompt = "\033[1;36mTwój wybór [0]: \033[0m"
@@ -64,11 +79,24 @@ def configure_project(proj_dir: Path) -> int:
         print("  \033[32m[3]\033[0m Monthly (30 days)")
         print("  \033[33m[4]\033[0m Disable automatic update checks")
         print("  \033[36m[5]\033[0m Reset last check date (force check on next command)")
+        print("  \033[36m[6]\033[0m Toggle system package update check (brew/Linux): " + ("ON" if cfg.get("check_system_updates", False) else "OFF"))
+        print("  \033[36m[7]\033[0m Toggle vendor/ updates check: " + ("ON" if cfg.get("check_vendor_updates", True) else "OFF"))
         print("  \033[90m--------------------------------------------------\033[0m")
         print("  \033[90m[0]\033[0m Back (no changes)")
         prompt = "\033[1;36mYour choice [0]: \033[0m"
 
-    choice = input(prompt).strip() or "0"
+    while True:
+        try:
+            choice = input(prompt).strip() or "0"
+        except EOFError:
+            if sys.stdin.isatty():
+                print("\n\033[33mPrzerwano / Aborted (Ctrl+D).\033[0m")
+                raise SystemExit(130)
+            return 0
+        if choice in ("0", "1", "2", "3", "4", "5", "6", "7"):
+            break
+        msg = f"Nieprawidłowy wybór '{choice}' — spróbuj ponownie." if lang == "pl" else f"Invalid choice '{choice}' — please try again."
+        print(f"\033[33m{msg}\033[0m")
     if choice == "1":
         cfg["auto_check"] = True
         cfg["check_interval_days"] = 7
@@ -83,6 +111,10 @@ def configure_project(proj_dir: Path) -> int:
     elif choice == "5":
         cfg["auto_check"] = True
         cfg["last_check_date"] = ""
+    elif choice == "6":
+        cfg["check_system_updates"] = not bool(cfg.get("check_system_updates", False))
+    elif choice == "7":
+        cfg["check_vendor_updates"] = not bool(cfg.get("check_vendor_updates", True))
     elif choice == "0":
         print("Bez zmian / No changes.")
         return 0
@@ -100,7 +132,7 @@ def configure_project(proj_dir: Path) -> int:
 
 def configure_user_profile() -> int:
     user_cfg = Path.home() / ".amu" / "user-config.toml"
-    cur = {"author": "PyCoder Gabryl", "email": "pycoder.gabryl@gmail.com", "github_user": "PyCoder-Gabryl"}
+    cur = {"author": "PyCoder Gabryl", "email": "pycoder.gabryl@gmail.com", "github_user": "PyCoder-Gabryl", "license": "Apache-2.0"}
     if user_cfg.is_file():
         for line in user_cfg.read_text(encoding="utf-8", errors="replace").splitlines():
             if "=" in line and not line.strip().startswith("#"):
@@ -110,13 +142,18 @@ def configure_user_profile() -> int:
     print("\n\033[1;36m======================================================================\033[0m")
     print("\033[1;36m  GLOBALNY PROFIL UŻYTKOWNIKA AMU (~/.amu/user-config.toml)\033[0m")
     print("\033[1;36m======================================================================\033[0m")
-    a = input(f"\033[1;36m  1. Domyślny Autor [{cur['author']}]: \033[0m").strip() or cur["author"]
-    e = input(f"\033[1;36m  2. Domyślny E-mail [{cur['email']}]: \033[0m").strip() or cur["email"]
-    g = input(f"\033[1;36m  3. Domyślny GitHub [{cur['github_user']}]: \033[0m").strip() or cur["github_user"]
-
+    try:
+        a = input(f"\033[1;36m  1. Domyślny Autor [{cur['author']}]: \033[0m").strip() or cur["author"]
+        e = input(f"\033[1;36m  2. Domyślny E-mail [{cur['email']}]: \033[0m").strip() or cur["email"]
+        g = input(f"\033[1;36m  3. Domyślny GitHub [{cur['github_user']}]: \033[0m").strip() or cur["github_user"]
+        print("\033[90m     Przykłady SPDX: Apache-2.0, MIT, GPL-3.0-or-later, BSD-3-Clause, MPL-2.0, Proprietary\033[0m")
+        lic = input(f"\033[1;36m  4. Domyślna licencja (SPDX) [{cur['license']}]: \033[0m").strip() or cur["license"]
+    except EOFError:
+        print("\n\033[33mPrzerwano / Aborted (Ctrl+D).\033[0m")
+        return 130
     user_cfg.parent.mkdir(parents=True, exist_ok=True)
     user_cfg.write_text(
-        f'author = "{a}"\nemail = "{e}"\ngithub_user = "{g}"\n',
+        f'author = "{a}"\nemail = "{e}"\ngithub_user = "{g}"\nlicense = "{lic}"\n',
         encoding="utf-8",
     )
     print(f"\033[32m==> Zapisano profil użytkownika w {user_cfg}.\033[0m\n")

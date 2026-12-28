@@ -1,4 +1,17 @@
 #!/usr/bin/env bash
+#  =============================================================================
+#  PROJECT:          Ada Makefile Utils Framework (AMU Engine)
+#  AUTHOR:           PyCoder Gabryl
+#  EMAIL:            pycoder.gabryl@gmail.com
+#  GITHUB:           https://github.com/PyCoder-Gabryl
+#  LICENSE:          Apache License 2.0
+#  -----------------------------------------------------------------------------
+#  DESCRIPTION:      Audytor wersji, trybu pracy i integralności SHA-256 plików AMU.
+#  -----------------------------------------------------------------------------
+#  PATH:             amu/scripts/amu-status.sh
+#  CREATED:          2026-12-14
+#  =============================================================================
+
 set -euo pipefail
 
 #  =============================================================================
@@ -9,8 +22,11 @@ set -euo pipefail
 
 TARGET_DIR="${1:-$(pwd -P)}"
 
+AMU_ST_VER="$(cat "$TARGET_DIR/amu/VERSION" 2>/dev/null || cat "$TARGET_DIR/VERSION" 2>/dev/null || echo "3.9.0")"
 printf "\033[36m======================================================================\n"
-printf "                STATUS FRAMEWORKA AMU (v2.1.0)                        \n"
+AMU_ROLE_ST="AMU Engine"
+[[ -f "$TARGET_DIR/.amu-repo" ]] && AMU_ROLE_ST="AMU Builder"
+printf "      Ada Makefile Utils Framework (%-11s) — STATUS v%s\n" "$AMU_ROLE_ST" "$AMU_ST_VER"
 printf "======================================================================\033[0m\n"
 
 if [[ -f "$TARGET_DIR/.amu-repo" ]]; then
@@ -24,7 +40,7 @@ elif [[ -d "$TARGET_DIR/amu" ]]; then
     fi
     printf "  Integralność plików  : "
     if [[ -f "$TARGET_DIR/amu/.amu-checksums" ]]; then
-        if (cd "$TARGET_DIR/amu" && shasum -a 256 -c .amu-checksums >/dev/null 2>&1); then
+        if (cd "$TARGET_DIR/amu" && { command -v shasum >/dev/null 2>&1 && shasum -a 256 -c .amu-checksums >/dev/null 2>&1 || sha256sum -c .amu-checksums >/dev/null 2>&1; }); then
             printf "\033[32m[ZGODNA — brak modyfikacji lokalnych]\033[0m\n"
         else
             printf "\033[33m[UWAGA: Wykryto zmodyfikowane pliki narzędziowe]\033[0m\n"

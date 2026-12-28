@@ -1,4 +1,17 @@
 #!/usr/bin/env bash
+#  =============================================================================
+#  PROJECT:          Ada Makefile Utils Framework (AMU Engine)
+#  AUTHOR:           PyCoder Gabryl
+#  EMAIL:            pycoder.gabryl@gmail.com
+#  GITHUB:           https://github.com/PyCoder-Gabryl
+#  LICENSE:          Apache License 2.0
+#  -----------------------------------------------------------------------------
+#  DESCRIPTION:      Aktualizator modułów AMU z ochroną MAJOR i obsługą CHANGELOG.
+#  -----------------------------------------------------------------------------
+#  PATH:             amu/scripts/amu-update.sh
+#  CREATED:          2026-12-14
+#  =============================================================================
+
 set -euo pipefail
 
 #  =============================================================================
@@ -42,7 +55,7 @@ if [[ -z "$SRC_OVERRIDE" && -f "$CHECK_SCRIPT" ]] && command -v python3 >/dev/nu
         printf "Aktualizacja głównej wersji może wprowadzać zmiany niekompatybilne (wymagana migracja).\n"
         python3 "$CHECK_SCRIPT" --project-dir "$TARGET_DIR" --mode show-changelog --version "$REM_VER" || true
         printf "\033[1;36mAby wymusić migrację, wpisz MIGRUJ (lub uruchom: make amu-update FORCE=1): \033[0m"
-        read -r mig_ans || mig_ans=""
+        if ! read -r mig_ans; then [[ -t 0 ]] && { printf "\nPrzerwano (Ctrl+D).\n"; exit 130; } || mig_ans=""; fi
         if [[ "$mig_ans" != "MIGRUJ" ]]; then
             printf "Aktualizacja anulowana. Obecne pliki pozostały bez zmian.\n"
             exit 0
@@ -64,39 +77,59 @@ trap cleanup EXIT
 if [[ -n "$SRC_OVERRIDE" && -d "$SRC_OVERRIDE" ]]; then
     cp -Rf "$SRC_OVERRIDE"/* "$TEMP_WORK_DIR/"
 else
-    if ! git clone --depth=1 https://github.com/PyCoder-Gabryl/ada-makefile-utils.git "$TEMP_WORK_DIR/repo" >/dev/null 2>&1; then
+    if ! (GIT_TERMINAL_PROMPT=0 git clone --depth=1 git@github.com:PyCoder-Gabryl/ada-makefile-utils.git "$TEMP_WORK_DIR/repo" >/dev/null 2>&1 || \
+       GIT_TERMINAL_PROMPT=0 git clone --depth=1 https://github.com/PyCoder-Gabryl/ada-makefile-utils.git "$TEMP_WORK_DIR/repo" >/dev/null 2>&1); then
         printf "\033[31mBŁĄD: Nie udało się pobrać aktualizacji z GitHuba. Sprawdź sieć.\033[0m\n" >&2
         exit 1
     fi
     cp -Rf "$TEMP_WORK_DIR/repo"/* "$TEMP_WORK_DIR/"
 fi
 
-SRC_LANG_DIR="$TEMP_WORK_DIR/$CURRENT_LANG"
-if [[ ! -d "$SRC_LANG_DIR/amu" ]]; then
-    printf "\033[31mBŁĄD: Brak katalogu %s/amu w pobranej wersji.\033[0m\n" "$CURRENT_LANG" >&2
+SRC_LANG_DIR="$TEMP_WORK_DIR/amu-engine/$CURRENT_LANG"
+SRC_ENG_DIR="$SRC_LANG_DIR/engine"
+[[ -d "$SRC_ENG_DIR" ]] || SRC_ENG_DIR="$SRC_LANG_DIR/amu"
+if [[ ! -d "$SRC_ENG_DIR" ]]; then
+    printf "\033[31mBŁĄD: Brak katalogu amu-engine/%s/engine w pobranej wersji.\033[0m\n" "$CURRENT_LANG" >&2
     exit 1
 fi
 
-cp -Rf "$SRC_LANG_DIR/amu/tools/"*.mk "$TARGET_DIR/amu/tools/"
-cp -Rf "$SRC_LANG_DIR/amu/hooks/"* "$TARGET_DIR/amu/hooks/"
-cp -Rf "$SRC_LANG_DIR/amu/scripts/"* "$TARGET_DIR/amu/scripts/" 2>/dev/null || true
-cp -Rf "$SRC_LANG_DIR/amu/misc/"* "$TARGET_DIR/amu/misc/" 2>/dev/null || true
-cp -f "$SRC_LANG_DIR/amu/VERSION" "$TARGET_DIR/amu/VERSION"
+cp -Rf "$SRC_ENG_DIR/tools/"*.mk "$TARGET_DIR/amu/tools/"
+cp -Rf "$SRC_ENG_DIR/hooks/"* "$TARGET_DIR/amu/hooks/"
+cp -Rf "$SRC_ENG_DIR/scripts/"* "$TARGET_DIR/amu/scripts/" 2>/dev/null || true
+cp -Rf "$SRC_ENG_DIR/misc/"* "$TARGET_DIR/amu/misc/" 2>/dev/null || true
+if [[ -d "$TEMP_WORK_DIR/docs" ]]; then
+    for _df in "$TEMP_WORK_DIR/docs/"*; do
+        [[ -f "$_df" ]] && cp -f "$_df" "$TARGET_DIR/amu/misc/" 2>/dev/null || true
+    done
+    [[ -d "$TEMP_WORK_DIR/docs/$CURRENT_LANG" ]] && cp -f "$TEMP_WORK_DIR/docs/$CURRENT_LANG/"* "$TARGET_DIR/amu/misc/" 2>/dev/null || true
+fi
+cp -f "$SRC_ENG_DIR/VERSION" "$TARGET_DIR/amu/VERSION"
+[[ -d "$SRC_LANG_DIR/ide" ]] && { mkdir -p "$TARGET_DIR/amu/ide"; cp -Rf "$SRC_LANG_DIR/ide/"* "$TARGET_DIR/amu/ide/"; }
 
-for eng in amu-install.sh amu-update.sh amu-reinstall.sh amu-clone.sh amu-status.sh amu-check-update.py amu-config-update.py amu-workhelp.sh amu-engine-test.py; do
-    cp -f "$TEMP_WORK_DIR/scripts/$eng" "$TARGET_DIR/amu/scripts/" 2>/dev/null || true
+for eng in amu-install.sh amu-update.sh amu-reinstall.sh amu-clone.sh \
+           amu-status.sh amu-check-update.py amu-config-update.py \
+           amu-workhelp.sh amu-engine-test.py amu-info.py amu-doctor.sh amu-ide.py amu-attach.py amu-setup.py amu-spark-summary.py amu-vendor.py amu-vendor-catalog.py amu-vendor-preflight.py amu-vendor-git.py amu-vendor-lock.py amu-vendor-backup.py; do
+    B_SCRIPTS="$TEMP_WORK_DIR/amu-builder"
+    [[ -d "$B_SCRIPTS" ]] || B_SCRIPTS="$TEMP_WORK_DIR/scripts"
+    if [[ ! -f "$SRC_ENG_DIR/scripts/$eng" && -f "$B_SCRIPTS/$eng" ]]; then
+        cp -f "$B_SCRIPTS/$eng" "$TARGET_DIR/amu/scripts/" 2>/dev/null || true
+    fi
 done
 
 chmod +x "$TARGET_DIR/amu/hooks/"* 2>/dev/null || true
 chmod +x "$TARGET_DIR/amu/scripts/"* 2>/dev/null || true
 
 NEW_VER="$(cat "$TARGET_DIR/amu/VERSION")"
-cat <<META >| "$TARGET_DIR/amu/.amu-meta"
-LANG=$CURRENT_LANG
-VERSION=$NEW_VER
-UPSTREAM=https://github.com/PyCoder-Gabryl/ada-makefile-utils.git
-UPDATED_DATE=$(date +%Y-%m-%d)
-META
+OLD_PROFILE="$(grep '^PROFILE=' "$META_FILE" 2>/dev/null | cut -d= -f2 || true)"
+OLD_INSTALLED="$(grep '^INSTALLED_DATE=' "$META_FILE" 2>/dev/null | cut -d= -f2 || true)"
+{
+    printf 'LANG=%s\n' "$CURRENT_LANG"
+    printf 'VERSION=%s\n' "$NEW_VER"
+    [[ -n "$OLD_PROFILE" ]] && printf 'PROFILE=%s\n' "$OLD_PROFILE"
+    [[ -n "$OLD_INSTALLED" ]] && printf 'INSTALLED_DATE=%s\n' "$OLD_INSTALLED"
+    printf 'UPSTREAM=https://github.com/PyCoder-Gabryl/ada-makefile-utils.git\n'
+    printf 'UPDATED_DATE=%s\n' "$(date +%Y-%m-%d)"
+} >| "$TARGET_DIR/amu/.amu-meta"
 
 mkdir -p "$TARGET_DIR/amu/config-amu"
 CFG_FILE="$TARGET_DIR/amu/config-amu/amu-config.toml"
@@ -107,6 +140,8 @@ if [[ ! -f "$CFG_FILE" ]]; then
 # =============================================================================
 version = "$NEW_VER"
 auto_check = true
+check_system_updates = false
+check_vendor_updates = true
 check_interval_days = 7
 last_check_date = "$(date +%Y-%m-%d)"
 clock_warned_date = ""
@@ -114,32 +149,98 @@ upstream_url = "https://github.com/PyCoder-Gabryl/ada-makefile-utils.git"
 raw_base_url = "https://raw.githubusercontent.com/PyCoder-Gabryl/ada-makefile-utils/main"
 CFG
 else
-    python3 -c '
+    python3 - "$CFG_FILE" "$NEW_VER" "$(date +%Y-%m-%d)" <<'PY' || true
+import sys
 from pathlib import Path
-p = Path("'"$CFG_FILE"'")
-t = p.read_text(encoding="utf-8")
+p = Path(sys.argv[1])
+ver, today = sys.argv[2], sys.argv[3]
+raw = p.read_text(encoding="utf-8").splitlines()
 lines = []
-for l in t.splitlines():
+for l in raw:
     if l.startswith("version = "):
-        lines.append("version = "'"$NEW_VER"'"")
+        lines.append(f'version = "{ver}"')
     elif l.startswith("last_check_date = "):
-        lines.append("last_check_date = "'"$(date +%Y-%m-%d)"'"")
+        lines.append(f'last_check_date = "{today}"')
     else:
         lines.append(l)
-p.write_text("
-".join(lines) + "
-", encoding="utf-8")
-' 2>/dev/null || true
+joined = "\n".join(lines)
+if "check_system_updates" not in joined:
+    lines.append("check_system_updates = false")
+if "check_vendor_updates" not in joined:
+    lines.append("check_vendor_updates = true")
+p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+PY
 fi
+
+python3 - "$TARGET_DIR/amu" <<'PY' || true
+import sys
+from pathlib import Path
+amu_dir = Path(sys.argv[1])
+src_tag = "(AMU " + "Builder)"
+dst_tag = "(AMU " + "Engine)"
+for item in amu_dir.rglob("*"):
+    if item.is_file() and item.suffix in (".mk", ".sh", ".py", ".githook", ".md", ""):
+        try:
+            txt = item.read_text(encoding="utf-8")
+        except Exception:
+            continue
+        nt = (
+            txt.replace(src_tag, dst_tag)
+            .replace("PATH:             amu/scripts/", "PATH:             amu/scripts/")
+            .replace("PATH:             amu/scripts/", "PATH:             amu/scripts/")
+            .replace("PATH:             amu/scripts/", "PATH:             amu/scripts/")
+            .replace("PATH:             amu/", "PATH:             amu/")
+            .replace("PATH:             amu/", "PATH:             amu/")
+        )
+        if nt != txt:
+            item.write_text(nt, encoding="utf-8")
+PY
 
 (
     cd "$TARGET_DIR/amu"
     if command -v shasum >/dev/null 2>&1; then
-        find tools scripts hooks -type f | sort | xargs shasum -a 256 > .amu-checksums 2>/dev/null || true
+        find tools scripts hooks ide -type f | sort | xargs shasum -a 256 > .amu-checksums 2>/dev/null || true
     elif command -v sha256sum >/dev/null 2>&1; then
-        find tools scripts hooks -type f | sort | xargs sha256sum > .amu-checksums 2>/dev/null || true
+        find tools scripts hooks ide -type f | sort | xargs sha256sum > .amu-checksums 2>/dev/null || true
     fi
 )
+
+
+GLOB_BIN="${BIN_DIR:-$HOME/.local/bin}/amu"
+DO_GLOB_UPD=0
+if [[ -z "$SRC_OVERRIDE" && -x "$GLOB_BIN" && -d "$TEMP_WORK_DIR/amu-builder" && -t 0 && -t 1 && "${AMU_SKIP_GLOBAL_PROMPT:-0}" != "1" ]]; then
+    printf "\n\033[1;36mWykryto globalne CLI amu (%s).\033[0m\n" "$GLOB_BIN"
+    printf "Zaktualizować globalne ~/.local/bin/amu i cache ~/.amu/ do v%s?\n" "$NEW_VER"
+    printf "Dlaczego: zapewnia, że globalne amu ma najnowszą wersję silnika i migratora.\n"
+    while true; do
+        printf "\033[1;35mZaktualizować globalne amu teraz? \033[1;32m[t/N]: \033[0m"
+        if ! read -r _ug; then printf "\nPrzerwano (Ctrl+D).\n"; exit 130; fi
+        case "$_ug" in
+            t|T|tak|Tak|y|Y|yes|Yes) DO_GLOB_UPD=1; break ;;
+            ""|n|N|nie|Nie|no|No) break ;;
+            *) printf "\033[33m    Wpisz t/tak/y/yes lub n/nie/no.\033[0m\n" ;;
+        esac
+    done
+fi
+if [[ "$DO_GLOB_UPD" -eq 1 ]]; then
+    mkdir -p "$HOME/.amu/amu-builder" "$HOME/.amu/amu-engine"
+    cp -Rf "$TEMP_WORK_DIR/amu-engine/"* "$HOME/.amu/amu-engine/"
+    cp -Rf "$TEMP_WORK_DIR/amu-builder/"* "$HOME/.amu/amu-builder/"
+    cp -f "$TEMP_WORK_DIR/Makefile" "$TEMP_WORK_DIR/VERSION" "$HOME/.amu/" 2>/dev/null || true
+    cp -f "$TEMP_WORK_DIR/amu-builder/amu.sh" "$GLOB_BIN"
+    chmod +x "$GLOB_BIN" "$HOME/.amu/amu-builder/"*.sh "$HOME/.amu/amu-builder/"*.py 2>/dev/null || true
+    printf "    • Global CLI 'amu' & ~/.amu/ -> v%s\n" "$NEW_VER"
+elif [[ -t 0 && -t 1 && "${AMU_SKIP_GLOBAL_PROMPT:-0}" != "1" && -d "$TEMP_WORK_DIR/amu-builder" ]]; then
+    while true; do
+        printf "\033[1;35mZainstalować globalne polecenie 'amu' w ~/.local/bin? \033[1;32m[t/N]: \033[0m"
+        if ! read -r ig; then printf "\nPrzerwano (Ctrl+D).\n"; exit 130; fi
+        case "$ig" in
+            t|T|tak|Tak|y|Y|yes) (cd "$TARGET_DIR" && AMU_BANNER_SHOWN=1 make --no-print-directory amu-global-install) || true; break ;;
+            ""|n|N|nie|Nie|no|No) break ;;
+            *) printf "\033[33m    Wpisz t/tak/y/yes lub n/nie/no.\033[0m\n" ;;
+        esac
+    done
+fi
 
 printf "\033[32m==> Sukces: Narzędzia AMU zostały pomyślnie zaktualizowane do wersji %s.\033[0m\n" "$NEW_VER"
 printf "    • Zaktualizowano: amu/tools/, amu/hooks/, amu/scripts/, amu/misc/, amu-config.toml, SHA-256\n"

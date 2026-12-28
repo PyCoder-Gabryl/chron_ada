@@ -1,4 +1,17 @@
 #!/usr/bin/env bash
+#  =============================================================================
+#  PROJECT:          Ada Makefile Utils Framework (AMU Engine)
+#  AUTHOR:           PyCoder Gabryl
+#  EMAIL:            pycoder.gabryl@gmail.com
+#  GITHUB:           https://github.com/PyCoder-Gabryl
+#  LICENSE:          Apache License 2.0
+#  -----------------------------------------------------------------------------
+#  DESCRIPTION:      Reinstalator i przełącznik wersji językowej AMU w projekcie.
+#  -----------------------------------------------------------------------------
+#  PATH:             amu/scripts/amu-reinstall.sh
+#  CREATED:          2026-12-14
+#  =============================================================================
+
 set -euo pipefail
 
 #  =============================================================================
@@ -18,7 +31,7 @@ while true; do
     printf "  --------------------------------------------------\n"
     printf "  [0] Przerwij / Abort\n"
     printf "Wybór [1]: "
-    read -r ans || ans=""
+    if ! read -r ans; then [[ -t 0 ]] && { printf "\nPrzerwano / Aborted (Ctrl+D).\n"; exit 130; } || ans=""; fi
     case "$ans" in
         0|q|Q|exit|abort|anuluj)
             printf "\nOperacja przerwana przez użytkownika / Operation aborted.\n"

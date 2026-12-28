@@ -1,9 +1,22 @@
 #!/usr/bin/env python3
+#  =============================================================================
+#  PROJECT:          Ada Makefile Utils Framework (AMU Engine)
+#  AUTHOR:           PyCoder Gabryl
+#  EMAIL:            pycoder.gabryl@gmail.com
+#  GITHUB:           https://github.com/PyCoder-Gabryl
+#  LICENSE:          Apache License 2.0
+#  -----------------------------------------------------------------------------
+#  DESCRIPTION:      Tester zdrowia i audytor modyfikacji lokalnych dla AMU Engine.
+#  -----------------------------------------------------------------------------
+#  PATH:             amu/scripts/amu-engine-test.py
+#  CREATED:          2026-12-14
+#  =============================================================================
+
 """Kompleksowy tester zdrowia i audytor modyfikacji lokalnych dla AMU Engine."""
 
 import argparse
 import os
-import py_compile
+import ast
 import subprocess
 import sys
 from pathlib import Path
@@ -26,19 +39,19 @@ def test_engine(proj_dir: Path) -> int:
 
     print("\n\033[1;36m╔══════════════════════════════════════════════════════════════════════════════╗\033[0m")
     if lang == "pl":
-        print(f"\033[1;36m║   AUTOTEST ZDROWIA I AUDYT MODYFIKACJI LOKALNYCH — \033[1;32m[AMU ENGINE v{version}]\033[1;36m   ║\033[0m")
+        print(f"\033[1;36m║   AUTOTEST ZDROWIA I AUDYT MODYFIKACJI LOKALNYCH — \033[1;32m(AMU Engine) v{version}\033[1;36m   ║\033[0m")
     else:
-        print(f"\033[1;36m║   HEALTH SELF-TEST & LOCAL CUSTOMIZATION AUDIT — \033[1;32m[AMU ENGINE v{version}]\033[1;36m     ║\033[0m")
+        print(f"\033[1;36m║   HEALTH SELF-TEST & LOCAL CUSTOMIZATION AUDIT — \033[1;32m(AMU Engine) v{version}\033[1;36m     ║\033[0m")
     print("\033[1;36m╚══════════════════════════════════════════════════════════════════════════════╝\033[0m\n")
 
     errors = 0
 
-    # 1. Weryfikacja 9 modułów Makefile
+    # 1. Weryfikacja 11 modułów Makefile (00..10)
     print("\033[1;34m[1/6] Kontrola modułów automatyzacji (amu/tools/*.mk)...\033[0m")
     tools_dir = amu_dir / "tools"
     expected_tools = [
         "00-core.mk", "01-init.mk", "02-build.mk", "03-test.mk",
-        "04-utils.mk", "05-git.mk", "06-dump.mk", "07-help.mk", "08-amu.mk"
+        "04-utils.mk", "05-git.mk", "06-dump.mk", "07-help.mk", "08-amu.mk", "09-example.mk", "10-vendor.mk"
     ]
     for mk in expected_tools:
         mk_path = tools_dir / mk
@@ -46,10 +59,17 @@ def test_engine(proj_dir: Path) -> int:
             print(f"      • \033[31m[BRAK] {mk}\033[0m")
             errors += 1
         else:
-            cmd = ["make", "-f", str(mk_path), "-n", "--dry-run"]
-            res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
-            if res.returncode not in (0, 1, 2):
-                print(f"      • \033[31m[BŁĄD SKŁADNI MAKE] {mk}: {res.stderr.strip()}\033[0m")
+            res = subprocess.run(
+                ["make", "-f", str(mk_path), "-n", "--no-print-directory", "__amu_syntax_check__"],
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                text=True, timeout=5, env={**os.environ, "LC_ALL": "C"},
+            )
+            err_txt = res.stderr.strip()
+            bad_mk = (res.returncode not in (0, 2)) or (
+                bool(err_txt) and "No rule to make target" not in err_txt
+            )
+            if bad_mk:
+                print(f"      • \033[31m[BŁĄD SKŁADNI MAKE] {mk}: {err_txt}\033[0m")
                 errors += 1
             else:
                 print(f"      • {mk:<16} \033[1;32m[OK]\033[0m")
@@ -73,9 +93,9 @@ def test_engine(proj_dir: Path) -> int:
     print("\n\033[1;34m[3/6] Kompilacja i weryfikacja składni skryptów Pythona (*.py)...\033[0m")
     for py in sorted(scripts_dir.glob("*.py")):
         try:
-            py_compile.compile(str(py), doraise=True)
+            ast.parse(py.read_text(encoding="utf-8"), filename=str(py))
             print(f"      • {py.name:<24} \033[1;32m[OK]\033[0m")
-        except py_compile.PyCompileError as pe:
+        except SyntaxError as pe:
             print(f"      • \033[31m[BŁĄD SKŁADNI PYTHON] {py.name}: {pe}\033[0m")
             errors += 1
 
@@ -145,12 +165,12 @@ def test_engine(proj_dir: Path) -> int:
                 if curr_hash != exp_hash:
                     local_mods.append(rel_path)
 
-        for category in ("tools", "scripts", "hooks", "misc"):
+        for category in ("tools", "scripts", "hooks", "misc", "ide"):
             c_dir = amu_dir / category
             if c_dir.is_dir():
-                for p_item in c_dir.glob("*"):
-                    if p_item.is_file():
-                        rel = f"{category}/{p_item.name}"
+                for p_item in c_dir.rglob("*"):
+                    if p_item.is_file() and "__pycache__" not in p_item.parts and p_item.name != ".DS_Store":
+                        rel = p_item.relative_to(amu_dir).as_posix()
                         if rel not in expected:
                             new_files.append(rel)
 
@@ -165,12 +185,12 @@ def test_engine(proj_dir: Path) -> int:
             if local_mods:
                 print("      • \033[1;33mWYKRYTO TWOJE LOKALNE MODYFIKACJE (ulepszenia/zmiany robocze):\033[0m")
                 for lm in local_mods:
-                    print(f"        [33m✎ {lm}[0m (zmodyfikowany lokalnie)")
+                    print(f"         \033[33m✎ {lm}\033[0m (zmodyfikowany lokalnie)")
                 print("        \033[90mTip: Zanotuj te pliki, jeśli chcesz przekazać je do oficjalnego AMU Buildera!\033[0m")
             if new_files:
                 print("      • \033[36mWykryto nowe pliki dodane do silnika AMU:\033[0m")
                 for nf in new_files:
-                    print(f"        [36m+ {nf}[0m")
+                    print(f"         \033[36m+ {nf}\033[0m")
     else:
         print("      • \033[90m(Brak pliku sum kontrolnych .amu-checksums — pomijam audyt różnic)\033[0m")
 

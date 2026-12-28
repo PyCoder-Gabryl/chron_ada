@@ -1,13 +1,12 @@
 #  =============================================================================
-#  PROJECT:          Ada Makefile Utils Framework
+#  PROJECT:          Ada Makefile Utils Framework (AMU Builder)
 #  AUTHOR:           PyCoder Gabryl
 #  EMAIL:            pycoder.gabryl@gmail.com
 #  GITHUB:           https://github.com/PyCoder-Gabryl
 #  LICENSE:          Apache License 2.0
 #  -----------------------------------------------------------------------------
 #  DESCRIPTION:      Główny, cienki plik Makefile (wspólny punkt wejścia PL/EN).
-#                    Main thin Makefile (shared PL/EN entry point).
-#                    Wykrywa tryb repozytorium AMU lub zainstalowany projekt Ady.
+#                    Wykrywa tryb repozytorium AMU Builder lub zainstalowany projekt Ady.
 #  -----------------------------------------------------------------------------
 #  PATH:             Makefile
 #  CREATED:          2026-12-14
@@ -48,7 +47,7 @@ COV_RTS_DIR     := $(CURDIR)/gnatcov_rts
 COV_LEVEL       := stmt+decision
 
 VERSION         := $(shell cat VERSION 2>/dev/null || echo "0.1.0")
-AMU_VERSION     := $(shell cat $(AMU_DIR)/VERSION 2>/dev/null || cat VERSION 2>/dev/null || echo "2.1.0")
+AMU_VERSION     := $(shell cat $(AMU_DIR)/VERSION 2>/dev/null || cat VERSION 2>/dev/null || echo "3.9.0")
 
 PROVE_TIMEOUT   ?= 30
 REPO_VISIBILITY ?= private
@@ -59,8 +58,17 @@ RM              := rm -rf
 #  -----------------------------------------------------------------------------
 #  SEKCJA: Środowisko systemowe / System environment
 #  -----------------------------------------------------------------------------
-export LANG     := pl_PL.UTF-8
-export LC_ALL   := pl_PL.UTF-8
+ifeq (,$(findstring UTF-8,$(LANG))$(findstring utf8,$(LANG)))
+   UTF8_LOCALE := $(shell locale -a 2>/dev/null | \
+      grep -iE '^(C|en_US|pl_PL)\.utf-?8$$' | head -n 1)
+   ifneq ($(UTF8_LOCALE),)
+      export LANG   := $(UTF8_LOCALE)
+      export LC_ALL := $(UTF8_LOCALE)
+   else
+      export LANG   := C.UTF-8
+      export LC_ALL := C.UTF-8
+   endif
+endif
 export PATH     := $(HOME)/.alire/bin:$(PATH)
 
 .DEFAULT_GOAL   := help
@@ -69,7 +77,7 @@ export PATH     := $(HOME)/.alire/bin:$(PATH)
 #  SEKCJA: Ładowanie modułów / Module loading (AMU repo vs installed project)
 #  -----------------------------------------------------------------------------
 ifneq (,$(wildcard .amu-repo))
-   -include $(CURDIR)/scripts/amu-dev.mk
+   -include $(CURDIR)/amu-builder/amu-dev.mk
 else
    -include $(AMU_TOOLS_DIR)/00-core.mk
    -include $(AMU_TOOLS_DIR)/01-init.mk
@@ -80,5 +88,10 @@ else
    -include $(AMU_TOOLS_DIR)/06-dump.mk
    -include $(AMU_TOOLS_DIR)/07-help.mk
    -include $(AMU_TOOLS_DIR)/08-amu.mk
+   ifneq (,$(shell grep -qiE '^[[:space:]]*library[[:space:]]+project' \
+      "$(GPR_FILE)" 2>/dev/null && echo 1))
+      -include $(AMU_TOOLS_DIR)/09-example.mk
+   endif
+   -include $(AMU_TOOLS_DIR)/10-vendor.mk
    -include $(CURDIR)/project.mk
 endif

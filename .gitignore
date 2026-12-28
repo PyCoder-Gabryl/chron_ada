@@ -1,14 +1,14 @@
 #  =============================================================================
-#  PROJECT:          Chron_ada
-#  AUTHOR:           PyCoder Gabryl
-#  EMAIL:            pycoder.gabryl@gmail.com
-#  GITHUB:           https://github.com/PyCoder-Gabryl
+#  PROJECT:          @PROJECT@
+#  AUTHOR:           @AUTHOR@
+#  EMAIL:            @EMAIL@
+#  GITHUB:           @GITHUB@
 #  LICENSE:          Apache License 2.0
 #  -----------------------------------------------------------------------------
-#  DESCRIPTION:      Reguły ignorowania plików dla projektu Chron_ada.
+#  DESCRIPTION:      Reguły ignorowania plików kompilatora, Alire i IDE dla @PROJECT@.
 #  -----------------------------------------------------------------------------
 #  PATH:             .gitignore
-#  CREATED:          2026-12-16
+#  CREATED:          @DATE@
 #  =============================================================================
 
 #  Artefakty kompilatora GNAT i konsolidatora
@@ -27,13 +27,12 @@
 obj/
 bin/
 lib/
+build/
 dist/
 
-#  Obiekty i binaria uprzęży testowej AUnit oraz przykładów
+#  Obiekty i binaria uprzęży testowej AUnit
 tests/obj/
 tests/bin/
-examples/obj/
-examples/bin/
 
 #  Narzędzia jakości kodu, pokrycie GNATcov i metryki
 *.trace
@@ -50,7 +49,7 @@ alire/
 .alire/
 alire.lock
 alr.lock
-/config/
+config/
 *_install_manifest.xml
 
 #  Zrzuty kontekstu dump-txt/ i pliki dziennika
@@ -62,12 +61,21 @@ context.txt
 *.stderr
 *.npp
 
-#  Środowiska IDE i edytory
-.idea/
+#  Środowiska IDE i edytory (praca wielomaszynowa)
+.idea/*
+!.idea/runConfigurations/
+!.idea/runConfigurations/*.xml
 *.iml
 out/
 cmake-build-*/
-.vscode/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.zed/*
+!.zed/settings.json
+!.zed/tasks.json
 .history/
 *.code-workspace
 *.bak
@@ -86,3 +94,16 @@ cmake-build-*/
 Thumbs.db
 Desktop.ini
 $RECYCLE.BIN/
+
+# Artefakty budowania bibliotek lokalnych w vendor/ (sam kod jest śledzony)
+vendor/*/obj/
+vendor/*/lib/
+vendor/*/bin/
+vendor/*/alire/
+vendor/*/config/
+
+#  Zachowane reguły z poprzedniego .gitignore
+examples/obj/
+examples/bin/
+.idea/
+.vscode/
