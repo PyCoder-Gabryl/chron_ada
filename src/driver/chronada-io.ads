@@ -30,6 +30,16 @@ package ChronAda.IO is
 
    procedure Close_Session;
 
+   procedure Flush;
+
+   procedure Crash_Shutdown (Reason : in String := "");
+
+   function Current_Run_Id return String;
+
+   function Had_Previous_Crash return Boolean;
+
+   function Previous_Crash_Details return String;
+
    procedure Set_Mode (Mode : in Mode_Type);
 
    function Get_Mode return Mode_Type;

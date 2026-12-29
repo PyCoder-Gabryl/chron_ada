@@ -37,3 +37,12 @@ retention_days = 0
 [focus]
 target = ""
 allow_critical = true
+
+[security]
+#  Automatyczne maskowanie pol po nazwie klucza (domyslnie: password, passwd,
+#  secret, token, api_key, apikey, authorization).
+auto_mask_keys = true
+#  Maksymalna dlugosc wiadomosci w bajtach (UTF-8 safe; 0 = bez limitu).
+max_message_length = 4096
+#  Dodatkowe wlasne klucze dopisywane do domyslnej listy:
+sensitive_keys = []

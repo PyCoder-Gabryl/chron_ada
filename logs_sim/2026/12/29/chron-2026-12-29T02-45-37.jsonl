@@ -1,0 +1,5 @@
+{"ts":"2026-12-29T02:45:37","event":"session_start","run_id":"20261229T024537-0010"}
+{"ts":"2026-12-29T02:45:37","event":"session_end","status":"clean","run_id":"20261229T024537-0010"}
+{"ts":"2026-12-29T02:45:37","event":"session_start","run_id":"20261229T024537-0013"}
+{"ts":"2026-12-29T02:45:37.33","level":"INFO","level_num":30,"logger":"ChronAda","msg":"Previous session did not close cleanly (run_id=20261229T024537-0010)"}
+{"ts":"2026-12-29T02:45:37","event":"session_end","status":"clean","run_id":"20261229T024537-0013"}

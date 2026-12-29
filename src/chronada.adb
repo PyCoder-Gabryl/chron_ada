@@ -14,6 +14,7 @@
 
 with ChronAda.Config;
 with ChronAda.Hierarchy;
+with ChronAda.Safety;
 with ChronAda.IO;
 
 package body ChronAda is
@@ -143,6 +144,41 @@ package body ChronAda is
    begin
       ChronAda.IO.Close_Session;
    end Shutdown;
+
+   procedure Flush is
+   begin
+      ChronAda.IO.Flush;
+   end Flush;
+
+   procedure Crash_Shutdown (Reason : in String := "") is
+   begin
+      ChronAda.IO.Crash_Shutdown (Reason => Reason);
+   end Crash_Shutdown;
+
+   function Current_Run_Id return String is
+   begin
+      return ChronAda.IO.Current_Run_Id;
+   end Current_Run_Id;
+
+   function Had_Previous_Crash return Boolean is
+   begin
+      return ChronAda.IO.Had_Previous_Crash;
+   end Had_Previous_Crash;
+
+   procedure Set_Max_Message_Length (Max_Length : in Natural) is
+   begin
+      ChronAda.Safety.Set_Max_Message_Length (Max_Length);
+   end Set_Max_Message_Length;
+
+   procedure Set_Auto_Mask_Keys (Enabled : in Boolean) is
+   begin
+      ChronAda.Safety.Set_Auto_Mask (Enabled);
+   end Set_Auto_Mask_Keys;
+
+   procedure Add_Sensitive_Key (Key : in String) is
+   begin
+      ChronAda.Safety.Add_Sensitive_Key (Key);
+   end Add_Sensitive_Key;
 
    procedure Load_Config (Path : in String) is
    begin

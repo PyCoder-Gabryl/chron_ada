@@ -16,6 +16,7 @@ with Ada.Text_IO;
 with ChronAda.Config.Defaults;
 with ChronAda.Hierarchy;
 with ChronAda.IO;
+with ChronAda.Safety;
 with ChronAda.Sinks;
 with TOML;
 with TOML.File_IO;
@@ -425,6 +426,47 @@ package body ChronAda.Config is
               (File_Tbl  => Root.Get ("file"),
                Log_Dir   => Log_Dir,
                File_Opts => Cfg.File_Opts);
+         end if;
+
+         --  4b. Bezpieczeństwo danych ([security]: auto_mask_keys, max_message_length, sensitive_keys).
+         ChronAda.Safety.Reset_Sensitive_Keys;
+         ChronAda.Safety.Set_Auto_Mask (True);
+         ChronAda.Safety.Set_Max_Message_Length (ChronAda.Safety.Default_Max_Message_Length);
+
+         if Root.Has ("security") and then Root.Get ("security").Kind = TOML.TOML_Table then
+            declare
+               Sec_Tbl : constant TOML.TOML_Value := Root.Get ("security");
+               Mask_On : Boolean                  := True;
+            begin
+               Read_Bool (Sec_Tbl, "auto_mask_keys", Mask_On);
+               ChronAda.Safety.Set_Auto_Mask (Mask_On);
+
+               if Sec_Tbl.Has ("max_message_length")
+                 and then Sec_Tbl.Get ("max_message_length").Kind = TOML.TOML_Integer
+               then
+                  declare
+                     Raw : constant TOML.Any_Integer := Sec_Tbl.Get ("max_message_length").As_Integer;
+                  begin
+                     if Raw >= 0 and then Raw <= TOML.Any_Integer (Natural'Last) then
+                        ChronAda.Safety.Set_Max_Message_Length (Natural (Raw));
+                     end if;
+                  end;
+               end if;
+
+               if Sec_Tbl.Has ("sensitive_keys")
+                 and then Sec_Tbl.Get ("sensitive_keys").Kind = TOML.TOML_Array
+               then
+                  declare
+                     Arr : constant TOML.TOML_Value := Sec_Tbl.Get ("sensitive_keys");
+                  begin
+                     for Idx in 1 .. Arr.Length loop
+                        if Arr.Item (Idx).Kind = TOML.TOML_String then
+                           ChronAda.Safety.Add_Sensitive_Key (Arr.Item (Idx).As_String);
+                        end if;
+                     end loop;
+                  end;
+               end if;
+            end;
          end if;
 
          --  5. Zastosowanie bazy, potem gałęzi i Focus (żeby nie zostały nadpisane).

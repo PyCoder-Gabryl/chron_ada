@@ -348,11 +348,11 @@ Assert (Log.Contains (Error, "connection refused"));
   - [x] Opcja `split_by_level`
   - [x] `on_start = "new_file" | "append_daily"`
   - [x] Rotacja po rozmiarze i/lub dacie + podstawowa retencja (kasowanie starych plików)
-- [ ] **Paczka 6 — Bezpieczeństwo danych i odporność sesji**
-  - [ ] Oznaczanie pól wrażliwych (`Sensitive`) i maskowanie
-  - [ ] `run_id` i maksymalna długość wiadomości
-  - [ ] Wykrywanie nieczystego zamknięcia poprzedniej sesji
-  - [ ] Lepsze flushowanie, obsługa `last-chance handlera` i oznaczanie `(crashed)`
+- [x] **Paczka 6 — Bezpieczeństwo danych i odporność sesji**
+  - [x] Oznaczanie pól wrażliwych (`Sensitive`) i maskowanie
+  - [x] `run_id` i maksymalna długość wiadomości
+  - [x] Wykrywanie nieczystego zamknięcia poprzedniej sesji
+  - [x] Lepsze flushowanie, obsługa `last-chance handlera` i oznaczanie `(crashed)`
 - [ ] **Paczka 7 — Wydajność i limiter**
   - [ ] Twardy limiter (max N wiadomości / okno czasu) + adaptacyjny throttling z podsumowaniami
   - [ ] Opcjonalnie: asynchroniczne sinki (kolejka + worker)

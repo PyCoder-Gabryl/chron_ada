@@ -74,6 +74,23 @@ package ChronAda is
 
    procedure Shutdown;
 
+   procedure Flush;
+
+   --  Awaryjne zamknięcie sesji ze znacznikiem (crashed) bez ryzyka deadlocka.
+   procedure Crash_Shutdown (Reason : in String := "");
+
+   function Current_Run_Id return String
+     with Volatile_Function, SPARK_Mode => Off;
+
+   function Had_Previous_Crash return Boolean
+     with Volatile_Function;
+
+   procedure Set_Max_Message_Length (Max_Length : in Natural);
+
+   procedure Set_Auto_Mask_Keys (Enabled : in Boolean);
+
+   procedure Add_Sensitive_Key (Key : in String);
+
    --  Ładuje konfigurację TOML (w razie błędu stosuje bezpieczny fallback).
    procedure Load_Config (Path : in String)
      with SPARK_Mode => Off;

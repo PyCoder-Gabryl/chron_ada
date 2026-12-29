@@ -104,6 +104,16 @@ package ChronAda.Sinks is
 
    function Get_Options (Self : in File_Sink) return File_Options;
 
+   procedure Set_Run_Id
+     (Self   : in out File_Sink;
+      Run_Id : in     String);
+
+   function Get_Run_Id (Self : in File_Sink) return String;
+
+   procedure Close_Crashed
+     (Self   : in out File_Sink;
+      Reason : in     String := "");
+
    procedure Open
      (Self    : in out File_Sink;
       Log_Dir : in     String;
@@ -230,6 +240,7 @@ private
       Active_Date      : String (1 .. 10) := "0000-00-00";
       Session_Tag      : String (1 .. 19) := "0000-00-00T00-00-00";
       Primary_Path     : Ada.Strings.Unbounded.Unbounded_String;
+      Run_Id           : Ada.Strings.Unbounded.Unbounded_String;
       Plain_Fmt        : ChronAda.Formatters.Plain_Formatter;
       Json_Fmt         : ChronAda.Formatters.Json_Formatter;
       Logfmt_Fmt       : ChronAda.Formatters.Logfmt_Formatter;

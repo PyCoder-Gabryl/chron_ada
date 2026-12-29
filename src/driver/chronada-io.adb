@@ -13,6 +13,8 @@
 --  ============================================================================
 
 with Ada.Calendar;
+with Ada.Directories;
+with Ada.Strings.Unbounded;
 with Ada.Containers.Vectors;
 with Ada.Exceptions;
 with Ada.Finalization;
@@ -21,10 +23,12 @@ with Ada.Task_Identification;
 with Ada.Text_IO;
 with ChronAda.Hierarchy;
 with ChronAda.Records;
+with ChronAda.Safety;
 
 package body ChronAda.IO is
    pragma SPARK_Mode (Off);
 
+   use Ada.Strings.Unbounded;
    use type ChronAda.Sinks.Sink_Access;
 
    --  =========================================================================
@@ -42,10 +46,23 @@ package body ChronAda.IO is
       function Memory_On return Boolean;
       procedure Set_Active_Mode (Mode : in Mode_Type);
       function Active_Mode return Mode_Type;
+      procedure Set_Session_Meta
+        (Run_Id  : in String;
+         Log_Dir : in String;
+         Crashed : in Boolean;
+         Details : in String);
+      function Get_Run_Id return String;
+      function Get_Log_Dir return String;
+      function Get_Prev_Crash return Boolean;
+      function Get_Prev_Details return String;
    private
-      Console_Active : Boolean   := True;
-      Memory_Active  : Boolean   := False;
-      Current_Mode   : Mode_Type := Mode_Dev;
+      Console_Active : Boolean          := True;
+      Memory_Active  : Boolean          := False;
+      Current_Mode   : Mode_Type        := Mode_Dev;
+      Run_Id         : Unbounded_String := Null_Unbounded_String;
+      Active_Log_Dir : Unbounded_String := Null_Unbounded_String;
+      Prev_Crashed   : Boolean          := False;
+      Prev_Details   : Unbounded_String := Null_Unbounded_String;
    end Runtime_State;
 
    type Lock_Guard_Type is new Ada.Finalization.Limited_Controlled with null record;
@@ -61,6 +78,10 @@ package body ChronAda.IO is
    procedure Dispatch_Record (Rec : in ChronAda.Records.Log_Record);
    procedure Write_System_Note (Message : in String);
    function Current_Task_Image return String;
+   function Session_Lock_Path (Log_Dir : in String) return String;
+   procedure Write_Session_Lock (Log_Dir : in String; Run_Id : in String);
+   procedure Remove_Session_Lock (Log_Dir : in String);
+   function Read_Session_Lock (Log_Dir : in String) return String;
 
    Access_Lock   : Ada.Synchronous_Task_Control.Suspension_Object;
    Session_Guard : Session_Guard_Type;
@@ -107,6 +128,38 @@ package body ChronAda.IO is
          return Current_Mode;
       end Active_Mode;
 
+      procedure Set_Session_Meta
+        (Run_Id  : in String;
+         Log_Dir : in String;
+         Crashed : in Boolean;
+         Details : in String) is
+      begin
+         Runtime_State.Run_Id := To_Unbounded_String (Run_Id);
+         Active_Log_Dir       := To_Unbounded_String (Log_Dir);
+         Prev_Crashed         := Crashed;
+         Prev_Details         := To_Unbounded_String (Details);
+      end Set_Session_Meta;
+
+      function Get_Run_Id return String is
+      begin
+         return To_String (Run_Id);
+      end Get_Run_Id;
+
+      function Get_Log_Dir return String is
+      begin
+         return To_String (Active_Log_Dir);
+      end Get_Log_Dir;
+
+      function Get_Prev_Crash return Boolean is
+      begin
+         return Prev_Crashed;
+      end Get_Prev_Crash;
+
+      function Get_Prev_Details return String is
+      begin
+         return To_String (Prev_Details);
+      end Get_Prev_Details;
+
    end Runtime_State;
 
    overriding procedure Initialize (Guard : in out Lock_Guard_Type) is
@@ -131,6 +184,56 @@ package body ChronAda.IO is
    begin
       return Ada.Task_Identification.Image (Ada.Task_Identification.Current_Task);
    end Current_Task_Image;
+
+   function Session_Lock_Path (Log_Dir : in String) return String is
+   begin
+      return Ada.Directories.Compose (Log_Dir, ".session_lock");
+   end Session_Lock_Path;
+
+   procedure Write_Session_Lock (Log_Dir : in String; Run_Id : in String) is
+      F : Ada.Text_IO.File_Type;
+   begin
+      if Log_Dir'Length = 0 then
+         return;
+      end if;
+      Ada.Directories.Create_Path (Log_Dir);
+      Ada.Text_IO.Create (File => F, Mode => Ada.Text_IO.Out_File, Name => Session_Lock_Path (Log_Dir));
+      Ada.Text_IO.Put_Line (File => F, Item => "run_id=" & Run_Id);
+      Ada.Text_IO.Close (File => F);
+   exception
+      when others =>
+         null;
+   end Write_Session_Lock;
+
+   procedure Remove_Session_Lock (Log_Dir : in String) is
+      Path : constant String := (if Log_Dir'Length > 0 then Session_Lock_Path (Log_Dir) else "");
+   begin
+      if Path'Length > 0 and then Ada.Directories.Exists (Path) then
+         Ada.Directories.Delete_File (Path);
+      end if;
+   exception
+      when others =>
+         null;
+   end Remove_Session_Lock;
+
+   function Read_Session_Lock (Log_Dir : in String) return String is
+      Path : constant String := (if Log_Dir'Length > 0 then Session_Lock_Path (Log_Dir) else "");
+      F    : Ada.Text_IO.File_Type;
+      Line : Unbounded_String;
+   begin
+      if Path'Length = 0 or else not Ada.Directories.Exists (Path) then
+         return "";
+      end if;
+      Ada.Text_IO.Open (File => F, Mode => Ada.Text_IO.In_File, Name => Path);
+      if not Ada.Text_IO.End_Of_File (F) then
+         Line := To_Unbounded_String (Ada.Text_IO.Get_Line (F));
+      end if;
+      Ada.Text_IO.Close (F);
+      return To_String (Line);
+   exception
+      when others =>
+         return "";
+   end Read_Session_Lock;
 
    procedure Dispatch_Record (Rec : in ChronAda.Records.Log_Record) is
       Lock_Guard : Lock_Guard_Type;
@@ -186,15 +289,33 @@ package body ChronAda.IO is
       Use_Console : in Boolean := True;
       Use_Memory  : in Boolean := False)
    is
-      Lock_Guard : Lock_Guard_Type;
-      pragma Unreferenced (Lock_Guard);
+      Now        : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+      New_Run_Id : constant String            := ChronAda.Safety.Generate_Run_Id (Now);
+      Prev_Info  : constant String            := Read_Session_Lock (Log_Dir);
+      Crashed    : constant Boolean           := Prev_Info'Length > 0;
    begin
-      Default_File.Close;
-      ChronAda.Hierarchy.Set_Root_Level (Min_Level);
-      Runtime_State.Set_Console (Use_Console);
-      Runtime_State.Set_Memory (Use_Memory);
-      Default_Console.Set_Colors (Use_Colors);
-      Default_File.Open (Log_Dir => Log_Dir, Stamp => Ada.Calendar.Clock);
+      declare
+         Lock_Guard : Lock_Guard_Type;
+         pragma Unreferenced (Lock_Guard);
+      begin
+         Default_File.Close;
+         ChronAda.Hierarchy.Set_Root_Level (Min_Level);
+         Runtime_State.Set_Console (Use_Console);
+         Runtime_State.Set_Memory (Use_Memory);
+         Runtime_State.Set_Session_Meta
+           (Run_Id  => New_Run_Id,
+            Log_Dir => Log_Dir,
+            Crashed => Crashed,
+            Details => Prev_Info);
+         Default_Console.Set_Colors (Use_Colors);
+         Default_File.Set_Run_Id (New_Run_Id);
+         Default_File.Open (Log_Dir => Log_Dir, Stamp => Now);
+         Write_Session_Lock (Log_Dir, New_Run_Id);
+      end;
+
+      if Crashed then
+         Write_System_Note ("Previous session did not close cleanly (" & Prev_Info & ")");
+      end if;
    end Open_Session;
 
    procedure Close_Session is
@@ -202,6 +323,7 @@ package body ChronAda.IO is
       pragma Unreferenced (Lock_Guard);
    begin
       Default_File.Close;
+      Remove_Session_Lock (Runtime_State.Get_Log_Dir);
       for Sink of Extra_Sinks loop
          if Sink /= null then
             begin
@@ -213,6 +335,58 @@ package body ChronAda.IO is
          end if;
       end loop;
    end Close_Session;
+
+   procedure Flush is
+      Lock_Guard : Lock_Guard_Type;
+      pragma Unreferenced (Lock_Guard);
+   begin
+      Default_Console.Flush;
+      Default_File.Flush;
+      Default_Memory.Flush;
+      for Sink of Extra_Sinks loop
+         if Sink /= null then
+            begin
+               Sink.Flush;
+            exception
+               when others =>
+                  null;
+            end;
+         end if;
+      end loop;
+   end Flush;
+
+   procedure Crash_Shutdown (Reason : in String := "") is
+   begin
+      --  Swiadomie bez Access_Lock, aby handler awaryjny nigdy nie wpadl w deadlock.
+      Default_Console.Flush;
+      Default_File.Close_Crashed (Reason);
+      Remove_Session_Lock (Runtime_State.Get_Log_Dir);
+      for Sink of Extra_Sinks loop
+         if Sink /= null then
+            begin
+               Sink.Flush;
+            exception
+               when others =>
+                  null;
+            end;
+         end if;
+      end loop;
+   end Crash_Shutdown;
+
+   function Current_Run_Id return String is
+   begin
+      return Runtime_State.Get_Run_Id;
+   end Current_Run_Id;
+
+   function Had_Previous_Crash return Boolean is
+   begin
+      return Runtime_State.Get_Prev_Crash;
+   end Had_Previous_Crash;
+
+   function Previous_Crash_Details return String is
+   begin
+      return Runtime_State.Get_Prev_Details;
+   end Previous_Crash_Details;
 
    procedure Set_Mode (Mode : in Mode_Type) is
    begin
@@ -478,12 +652,17 @@ package body ChronAda.IO is
       declare
          Use_Verbose : constant Boolean :=
            ChronAda.Hierarchy.Effective_Verbose (Name => Clean_Name, Call_Verbose => Verbose);
+         Safe_Msg    : constant String :=
+           ChronAda.Safety.Truncate_UTF8_Safe
+             (Text       => Message,
+              Max_Length => ChronAda.Safety.Get_Max_Message_Length);
+         Safe_Fields : constant Field_Array := ChronAda.Safety.Sanitize_Fields (Fields);
          Rec         : constant ChronAda.Records.Log_Record :=
            ChronAda.Records.Make_Record
              (Timestamp   => Ada.Calendar.Clock,
               Level       => Level,
-              Message     => Message,
-              Fields      => Fields,
+              Message     => Safe_Msg,
+              Fields      => Safe_Fields,
               Logger_Name => Clean_Name,
               Verbose     => Use_Verbose,
               Task_Name   => (if Use_Verbose then Current_Task_Image else ""),

@@ -49,9 +49,12 @@ package body ChronAda.Sinks is
       Fmt         : in File_Format_Type;
       Bucket      : in Level_Bucket_Type) return String;
    function Format_Session_Line
-     (Fmt   : in File_Format_Type;
-      Stamp : in Ada.Calendar.Time;
-      Event : in String) return String;
+     (Fmt    : in File_Format_Type;
+      Stamp  : in Ada.Calendar.Time;
+      Event  : in String;
+      Run_Id : in String := "";
+      Status : in String := "clean";
+      Reason : in String := "") return String;
    function Zero_Pad_3 (Num : in Positive) return String;
    function Next_Rotated_Path
      (Base_Path : in String;
@@ -194,34 +197,82 @@ package body ChronAda.Sinks is
    end Build_File_Path;
 
    function Format_Session_Line
-     (Fmt   : in File_Format_Type;
-      Stamp : in Ada.Calendar.Time;
-      Event : in String) return String is
+     (Fmt    : in File_Format_Type;
+      Stamp  : in Ada.Calendar.Time;
+      Event  : in String;
+      Run_Id : in String := "";
+      Status : in String := "clean";
+      Reason : in String := "") return String
+   is
+      Id_Plain : constant String := (if Run_Id'Length > 0 then " run_id=" & Run_Id else "");
+      Id_Json  : constant String :=
+        (if Run_Id'Length > 0
+         then ",""run_id"":""" & ChronAda.Formatters.Escape_Json (Run_Id) & """"
+         else "");
+      Id_Fmt   : constant String :=
+        (if Run_Id'Length > 0
+         then " run_id=" & ChronAda.Formatters.Format_Logfmt_Value (Run_Id)
+         else "");
    begin
       case Fmt is
          when Format_Plain =>
             if Event = "session_start" then
                return "=== SESSION START "
                  & ChronAda.Formatters.Format_Timestamp (Stamp, Include_Fraction => False)
+                 & Id_Plain
                  & " ===";
+            elsif Reason'Length > 0 then
+               return "=== SESSION END "
+                 & ChronAda.Formatters.Format_Timestamp (Stamp, Include_Fraction => False)
+                 & " (" & Status & ": " & Reason & ") ===";
             else
                return "=== SESSION END "
                  & ChronAda.Formatters.Format_Timestamp (Stamp, Include_Fraction => False)
-                 & " (clean) ===";
+                 & " (" & Status & ") ===";
             end if;
          when Format_Json =>
-            return
-              "{""ts"":"""
-              & ChronAda.Formatters.Format_ISO_Timestamp (Stamp, Include_Fraction => False)
-              & """,""event"":"""
-              & Event
-              & """}";
+            if Event = "session_start" then
+               return
+                 "{""ts"":"""
+                 & ChronAda.Formatters.Format_ISO_Timestamp (Stamp, Include_Fraction => False)
+                 & """,""event"":""" & Event & """" & Id_Json & "}";
+            elsif Reason'Length > 0 then
+               return
+                 "{""ts"":"""
+                 & ChronAda.Formatters.Format_ISO_Timestamp (Stamp, Include_Fraction => False)
+                 & """,""event"":""" & Event & """,""status"":"""
+                 & ChronAda.Formatters.Escape_Json (Status)
+                 & """,""reason"":"""
+                 & ChronAda.Formatters.Escape_Json (Reason) & """" & Id_Json & "}";
+            else
+               return
+                 "{""ts"":"""
+                 & ChronAda.Formatters.Format_ISO_Timestamp (Stamp, Include_Fraction => False)
+                 & """,""event"":""" & Event & """,""status"":"""
+                 & ChronAda.Formatters.Escape_Json (Status) & """" & Id_Json & "}";
+            end if;
          when Format_Logfmt =>
-            return
-              "ts="
-              & ChronAda.Formatters.Format_ISO_Timestamp (Stamp, Include_Fraction => False)
-              & " event="
-              & Event;
+            if Event = "session_start" then
+               return
+                 "ts="
+                 & ChronAda.Formatters.Format_ISO_Timestamp (Stamp, Include_Fraction => False)
+                 & " event=" & Event & Id_Fmt;
+            elsif Reason'Length > 0 then
+               return
+                 "ts="
+                 & ChronAda.Formatters.Format_ISO_Timestamp (Stamp, Include_Fraction => False)
+                 & " event=" & Event
+                 & " status=" & Status
+                 & " reason=" & ChronAda.Formatters.Format_Logfmt_Value (Reason)
+                 & Id_Fmt;
+            else
+               return
+                 "ts="
+                 & ChronAda.Formatters.Format_ISO_Timestamp (Stamp, Include_Fraction => False)
+                 & " event=" & Event
+                 & " status=" & Status
+                 & Id_Fmt;
+            end if;
       end case;
    end Format_Session_Line;
 
@@ -276,7 +327,7 @@ package body ChronAda.Sinks is
       Day_Dir   : constant String := Build_Day_Dir (Dir_Root, Self.Active_Date);
       Full_Path : constant String :=
         Build_File_Path (Dir_Root, Self.Options, Self.Active_Date, Self.Session_Tag, Fmt, Bucket);
-      Header    : constant String := Format_Session_Line (Fmt, Stamp, "session_start");
+      Header    : constant String := Format_Session_Line (Fmt, Stamp, "session_start", To_String (Self.Run_Id));
    begin
       if Dir_Root'Length = 0 then
          return;
@@ -341,7 +392,7 @@ package body ChronAda.Sinks is
          begin
             Ada.Text_IO.Put_Line
               (File => Self.Slots (Fmt, Bucket).File,
-               Item => Format_Session_Line (Fmt, Stamp, "session_end"));
+               Item => Format_Session_Line (Fmt, Stamp, "session_end", To_String (Self.Run_Id), "clean"));
             Ada.Text_IO.Flush (File => Self.Slots (Fmt, Bucket).File);
          exception
             when others =>
@@ -595,6 +646,60 @@ package body ChronAda.Sinks is
    begin
       return Self.Options;
    end Get_Options;
+
+   procedure Set_Run_Id
+     (Self   : in out File_Sink;
+      Run_Id : in     String) is
+   begin
+      Self.Run_Id := To_Unbounded_String (Run_Id);
+   end Set_Run_Id;
+
+   function Get_Run_Id (Self : in File_Sink) return String is
+   begin
+      return To_String (Self.Run_Id);
+   end Get_Run_Id;
+
+   procedure Close_Crashed
+     (Self   : in out File_Sink;
+      Reason : in     String := "")
+   is
+      Stamp : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+   begin
+      for Fmt in File_Format_Type loop
+         for Bucket in Level_Bucket_Type loop
+            if Self.Slots (Fmt, Bucket).Opened
+              and then Ada.Text_IO.Is_Open (Self.Slots (Fmt, Bucket).File)
+            then
+               begin
+                  Ada.Text_IO.Put_Line
+                    (File => Self.Slots (Fmt, Bucket).File,
+                     Item => Format_Session_Line
+                       (Fmt    => Fmt,
+                        Stamp  => Stamp,
+                        Event  => "session_end",
+                        Run_Id => To_String (Self.Run_Id),
+                        Status => "crashed",
+                        Reason => Reason));
+                  Ada.Text_IO.Flush (File => Self.Slots (Fmt, Bucket).File);
+               exception
+                  when others =>
+                     null;
+               end;
+
+               begin
+                  Ada.Text_IO.Close (File => Self.Slots (Fmt, Bucket).File);
+               exception
+                  when others =>
+                     null;
+               end;
+            end if;
+
+            Self.Slots (Fmt, Bucket).Opened        := False;
+            Self.Slots (Fmt, Bucket).Bytes_Written := 0;
+         end loop;
+      end loop;
+      Self.Session_Active := False;
+   end Close_Crashed;
 
    procedure Open
      (Self    : in out File_Sink;

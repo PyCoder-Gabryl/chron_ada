@@ -16,6 +16,7 @@ with Demo_Config_Toml;
 with Demo_Formats_And_Files;
 with Demo_Hierarchy;
 with Demo_Output_Control;
+with Demo_Safety_And_Sessions;
 with Log;
 
 procedure Basic_Demo is
@@ -33,6 +34,7 @@ begin
    Demo_Output_Control.Run;
    Demo_Config_Toml.Run;
    Demo_Formats_And_Files.Run;
+   Demo_Safety_And_Sessions.Run;
 
    Log.Shutdown;
 end Basic_Demo;
