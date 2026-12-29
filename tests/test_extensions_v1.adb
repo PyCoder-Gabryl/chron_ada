@@ -50,6 +50,7 @@ package body Test_Extensions_V1 is
       Valid : Boolean        := False;
       Lv    : Log.Level_Type := Log.Level_Info;
       Fmt   : ChronAda.Formatters.Json_Formatter;
+      PFmt  : ChronAda.Formatters.Plain_Formatter;
       Rec   : constant ChronAda.Records.Log_Record :=
         ChronAda.Records.Make_Record
           (Timestamp => Ada.Calendar.Time_Of (2026, 12, 29, 3_600.0),
@@ -64,6 +65,8 @@ package body Test_Extensions_V1 is
       Assert (Valid and then Lv = 35, "Parse_Level powinien rozpoznac wlasny poziom AUDIT");
       Assert (Ada.Strings.Fixed.Index (Fmt.Format (Rec), """level"":""AUDIT""") > 0,
               "Json_Formatter powinien wypisac nazwe AUDIT");
+      Assert (Ada.Strings.Fixed.Index (PFmt.Format (Rec), "[AUDIT]") > 0,
+              "Plain_Formatter powinien wypisac [AUDIT]");
 
       Log.Set_Mode (Log.Mode_Test);
       Log.Clear;

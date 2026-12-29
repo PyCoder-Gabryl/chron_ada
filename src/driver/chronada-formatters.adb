@@ -30,6 +30,7 @@ package body ChronAda.Formatters is
    --  Deklaracje zapowiadające procedur pomocniczych wymagane przez -gnatys.
    function Needs_Logfmt_Quotes (Text : in String) return Boolean;
    function To_Hex_Byte (Code : in Natural) return String;
+   function Plain_Label (Level : in Level_Type) return String;
 
    --  =========================================================================
    --  FUNKCJE POMOCNICZE
@@ -43,6 +44,23 @@ package body ChronAda.Formatters is
         [1 => Hex_Digits (Hex_Digits'First + Hi),
          2 => Hex_Digits (Hex_Digits'First + Lo)];
    end To_Hex_Byte;
+
+   function Plain_Label (Level : in Level_Type) return String is
+   begin
+      if ChronAda.Extensions.Has_Custom_Level (Level) then
+         declare
+            Name : constant String := ChronAda.Extensions.Custom_Level_Name (Level);
+         begin
+            if Name'Length < 5 then
+               return "[" & Name & [1 .. 5 - Name'Length => ' '] & "]";
+            else
+               return "[" & Name & "]";
+            end if;
+         end;
+      end if;
+
+      return ChronAda.Levels.To_Label (Level);
+   end Plain_Label;
 
    function Level_Token (Level : in Level_Type) return String is
    begin
@@ -203,7 +221,7 @@ package body ChronAda.Formatters is
         To_Unbounded_String
           (Format_Timestamp (Rec.Timestamp, Use_Fraction)
            & " "
-           & ChronAda.Levels.To_Label (Rec.Level));
+           & Plain_Label (Rec.Level));
       First_Field  : Boolean := True;
    begin
       if Length (Rec.Logger_Name) > 0 then
