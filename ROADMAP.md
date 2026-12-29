@@ -8,9 +8,9 @@
 
 ## Wersja `1.0.0` — Domknięcie jakości i wydanie
 
-- [ ] **Spany czasu trwania (RAII `Log.Span`)**
-  - [ ] Typ `Limited_Controlled` automatycznie logujący start, koniec i `duration_ms` (również przy wyjątku)
-  - [ ] Testy AUnit + przykład w `examples/app/`
+- [x] **Spany czasu trwania (RAII `Log.Span`)**
+  - [x] Typ `Limited_Controlled` automatycznie logujący start, koniec i `duration_ms` (również przy wyjątku)
+  - [x] Testy AUnit + przykład w `examples/app/`
 - [ ] **Hot-reload TOML bez restartu**
   - [ ] Wykrywanie zmiany `Modification_Time` pliku konfiguracyjnego i bezpieczne przeładowanie (`Reload_Config_If_Changed`)
   - [ ] Opcjonalna obsługa sygnału `SIGHUP` (platformy POSIX)

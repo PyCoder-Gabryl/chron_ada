@@ -18,6 +18,7 @@ with Demo_Formats_And_Files;
 with Demo_Hierarchy;
 with Demo_Output_Control;
 with Demo_Safety_And_Sessions;
+with Demo_Spans;
 with Demo_Throttling_And_Async;
 with Log;
 
@@ -39,6 +40,7 @@ begin
    Demo_Safety_And_Sessions.Run;
    Demo_Throttling_And_Async.Run;
    Demo_Extensions_V1.Run;
+   Demo_Spans.Run;
 
    Log.Shutdown;
 end Basic_Demo;

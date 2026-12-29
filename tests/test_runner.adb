@@ -26,6 +26,7 @@ with Test_Modes_And_Control;
 with Test_Safety_And_Sessions;
 with Test_Sample;
 with Test_Sinks;
+with Test_Spans;
 with Test_Throttling_And_Async;
 
 procedure Test_Runner is
@@ -57,6 +58,8 @@ procedure Test_Runner is
         new Test_Throttling_And_Async.Test_Case;
       Ext_TC       : constant AUnit.Test_Cases.Test_Case_Access :=
         new Test_Extensions_V1.Test_Case;
+      Spans_TC     : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Spans.Test_Case;
    begin
       Ret.Add_Test (Core_TC);
       Ret.Add_Test (Sinks_TC);
@@ -67,6 +70,7 @@ procedure Test_Runner is
       Ret.Add_Test (Safety_TC);
       Ret.Add_Test (Throttle_TC);
       Ret.Add_Test (Ext_TC);
+      Ret.Add_Test (Spans_TC);
       return Ret;
    end Suite;
 
