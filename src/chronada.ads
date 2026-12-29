@@ -111,6 +111,60 @@ package ChronAda is
    function Async_Queue_Depth return Natural
      with Volatile_Function;
 
+   type Log_Hook_Access is access procedure
+     (Level       : in Level_Type;
+      Logger_Name : in String;
+      Message     : in String);
+
+   procedure Register_Level
+     (Level : in Level_Type;
+      Name  : in String);
+
+   procedure Reset_Custom_Levels;
+
+   function Stats_Report return String
+     with Volatile_Function, SPARK_Mode => Off;
+
+   function Emitted_Count return Natural
+     with Volatile_Function;
+
+   function Dropped_Sampling_Count return Natural
+     with Volatile_Function;
+
+   function Sink_Error_Count return Natural
+     with Volatile_Function;
+
+   procedure Reset_Stats;
+
+   procedure Set_Sampling
+     (Every_N     : in Positive   := 1;
+      Up_To_Level : in Level_Type := Level_Debug);
+
+   procedure Reset_Sampling;
+
+   procedure Set_Request_Id (Id : in String);
+
+   procedure Clear_Request_Id;
+
+   function Current_Request_Id return String
+     with Volatile_Function, SPARK_Mode => Off;
+
+   procedure Set_Hook (Hook : in Log_Hook_Access)
+     with SPARK_Mode => Off;
+
+   procedure Clear_Hook
+     with SPARK_Mode => Off;
+
+   procedure Compress_Archive
+     (Log_Dir         : in  String;
+      Older_Than_Days : in  Natural := 0;
+      Archived_Count  : out Natural;
+      Ok              : out Boolean);
+
+   procedure Compress_Archive_Async
+     (Log_Dir         : in String;
+      Older_Than_Days : in Natural := 0);
+
    --  Ładuje konfigurację TOML (w razie błędu stosuje bezpieczny fallback).
    procedure Load_Config (Path : in String)
      with SPARK_Mode => Off;

@@ -14,6 +14,7 @@ with Ada.Characters.Handling;
 with Ada.Directories;
 with Ada.Text_IO;
 with ChronAda.Config.Defaults;
+with ChronAda.Extensions;
 with ChronAda.Hierarchy;
 with ChronAda.IO;
 with ChronAda.Limiter;
@@ -269,6 +270,15 @@ package body ChronAda.Config is
       elsif Lower = "critical" or else Lower = "fatal" then
          return Level_Critical;
       else
+         declare
+            Custom_Found : Boolean    := False;
+            Custom_Level : constant Level_Type := ChronAda.Extensions.Lookup_Level_By_Name (Text, Custom_Found);
+         begin
+            if Custom_Found then
+               return Custom_Level;
+            end if;
+         end;
+
          declare
             Num : Natural;
          begin

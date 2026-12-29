@@ -13,6 +13,7 @@
 
 with Demo_Basics;
 with Demo_Config_Toml;
+with Demo_Extensions_V1;
 with Demo_Formats_And_Files;
 with Demo_Hierarchy;
 with Demo_Output_Control;
@@ -37,6 +38,7 @@ begin
    Demo_Formats_And_Files.Run;
    Demo_Safety_And_Sessions.Run;
    Demo_Throttling_And_Async.Run;
+   Demo_Extensions_V1.Run;
 
    Log.Shutdown;
 end Basic_Demo;

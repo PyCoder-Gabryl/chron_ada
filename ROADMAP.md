@@ -357,7 +357,7 @@ Assert (Log.Contains (Error, "connection refused"));
   - [x] Twardy limiter (max N wiadomości / okno czasu) + adaptacyjny throttling z podsumowaniami
   - [x] Opcjonalnie: asynchroniczne sinki (kolejka + worker)
 - [ ] **Paczka 8 — Rozszerzenia i wydanie v1.0**
-  - [ ] Własne poziomy numeryczne (pełna implementacja)
-  - [ ] Statystyki loggera + raporty
-  - [ ] Archiwizacja do `.tgz`, hooki/callbacki, sampling, dziedziczenie kontekstu / `Request ID`
+  - [x] Własne poziomy numeryczne (pełna implementacja)
+  - [x] Statystyki loggera + raporty
+  - [x] Archiwizacja do `.tgz`, hooki/callbacki, sampling, dziedziczenie kontekstu / `Request ID`
   - [ ] Pełna dokumentacja, przykłady użycia, pakietyzacja Alire, ew. przykład analizy JSONL (DuckDB)

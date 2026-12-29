@@ -12,7 +12,10 @@
 --  CREATED:          2026-12-16
 --  ============================================================================
 
+with Ada.Unchecked_Conversion;
+with ChronAda.Archive;
 with ChronAda.Config;
+with ChronAda.Extensions;
 with ChronAda.Hierarchy;
 with ChronAda.Limiter;
 with ChronAda.Safety;
@@ -225,6 +228,105 @@ package body ChronAda is
    begin
       return ChronAda.IO.Async_Queue_Depth;
    end Async_Queue_Depth;
+
+   procedure Register_Level
+     (Level : in Level_Type;
+      Name  : in String) is
+   begin
+      ChronAda.Extensions.Register_Level (Level, Name);
+   end Register_Level;
+
+   procedure Reset_Custom_Levels is
+   begin
+      ChronAda.Extensions.Reset_Custom_Levels;
+   end Reset_Custom_Levels;
+
+   function Stats_Report return String is
+   begin
+      return ChronAda.Extensions.Stats_Report;
+   end Stats_Report;
+
+   function Emitted_Count return Natural is
+   begin
+      return ChronAda.Extensions.Emitted_Count;
+   end Emitted_Count;
+
+   function Dropped_Sampling_Count return Natural is
+   begin
+      return ChronAda.Extensions.Dropped_Sampling_Count;
+   end Dropped_Sampling_Count;
+
+   function Sink_Error_Count return Natural is
+   begin
+      return ChronAda.Extensions.Sink_Error_Count;
+   end Sink_Error_Count;
+
+   procedure Reset_Stats is
+   begin
+      ChronAda.Extensions.Reset_Stats;
+   end Reset_Stats;
+
+   procedure Set_Sampling
+     (Every_N     : in Positive   := 1;
+      Up_To_Level : in Level_Type := Level_Debug) is
+   begin
+      ChronAda.Extensions.Set_Sampling (Every_N, Up_To_Level);
+   end Set_Sampling;
+
+   procedure Reset_Sampling is
+   begin
+      ChronAda.Extensions.Reset_Sampling;
+   end Reset_Sampling;
+
+   procedure Set_Request_Id (Id : in String) is
+   begin
+      ChronAda.Extensions.Set_Request_Id (Id);
+   end Set_Request_Id;
+
+   procedure Clear_Request_Id is
+   begin
+      ChronAda.Extensions.Clear_Request_Id;
+   end Clear_Request_Id;
+
+   function Current_Request_Id return String is
+   begin
+      return ChronAda.Extensions.Current_Request_Id;
+   end Current_Request_Id;
+
+   procedure Set_Hook (Hook : in Log_Hook_Access) is
+      function To_Ext_Hook is new Ada.Unchecked_Conversion
+        (Source => Log_Hook_Access,
+         Target => ChronAda.Extensions.Log_Hook_Access);
+   begin
+      ChronAda.Extensions.Set_Hook (To_Ext_Hook (Hook));
+   end Set_Hook;
+
+   procedure Clear_Hook is
+   begin
+      ChronAda.Extensions.Clear_Hook;
+   end Clear_Hook;
+
+   procedure Compress_Archive
+     (Log_Dir         : in  String;
+      Older_Than_Days : in  Natural := 0;
+      Archived_Count  : out Natural;
+      Ok              : out Boolean) is
+   begin
+      ChronAda.Archive.Compress_Archive
+        (Log_Dir         => Log_Dir,
+         Older_Than_Days => Older_Than_Days,
+         Archived_Count  => Archived_Count,
+         Ok              => Ok);
+   end Compress_Archive;
+
+   procedure Compress_Archive_Async
+     (Log_Dir         : in String;
+      Older_Than_Days : in Natural := 0) is
+   begin
+      ChronAda.Archive.Compress_Archive_Async
+        (Log_Dir         => Log_Dir,
+         Older_Than_Days => Older_Than_Days);
+   end Compress_Archive_Async;
 
    procedure Load_Config (Path : in String) is
    begin

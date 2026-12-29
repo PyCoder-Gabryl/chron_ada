@@ -14,6 +14,7 @@ with Ada.Calendar.Formatting;
 with Ada.Calendar.Time_Zones;
 with Ada.Characters.Latin_1;
 with Ada.Strings.Unbounded;
+with ChronAda.Extensions;
 with ChronAda.Levels;
 
 package body ChronAda.Formatters is
@@ -45,6 +46,10 @@ package body ChronAda.Formatters is
 
    function Level_Token (Level : in Level_Type) return String is
    begin
+      if ChronAda.Extensions.Has_Custom_Level (Level) then
+         return ChronAda.Extensions.Custom_Level_Name (Level);
+      end if;
+
       case Level is
          when Level_Trace =>
             return "TRACE";

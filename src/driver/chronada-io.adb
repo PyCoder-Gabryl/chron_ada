@@ -22,6 +22,7 @@ with Ada.Finalization;
 with Ada.Synchronous_Task_Control;
 with Ada.Task_Identification;
 with Ada.Text_IO;
+with ChronAda.Extensions;
 with ChronAda.Hierarchy;
 with ChronAda.Limiter;
 with ChronAda.Records;
@@ -313,6 +314,7 @@ package body ChronAda.IO is
                Sink.Write (Rec);
             exception
                when E : others =>
+                  ChronAda.Extensions.Record_Sink_Error;
                   Ada.Text_IO.Put_Line
                     (File => Ada.Text_IO.Standard_Error,
                      Item => "[ChronAda] Warning: external sink failed ("
@@ -852,9 +854,14 @@ package body ChronAda.IO is
          end if;
 
          if not Decision.Allowed then
+            ChronAda.Extensions.Record_Dropped_Limiter;
             return;
          end if;
       end;
+
+      if not ChronAda.Extensions.Allow_Sample (Level) then
+         return;
+      end if;
 
       declare
          Use_Verbose : constant Boolean :=
@@ -863,7 +870,10 @@ package body ChronAda.IO is
            ChronAda.Safety.Truncate_UTF8_Safe
              (Text       => Message,
               Max_Length => ChronAda.Safety.Get_Max_Message_Length);
-         Safe_Fields : constant Field_Array := ChronAda.Safety.Sanitize_Fields (Fields);
+         Req_Id      : constant String      := ChronAda.Extensions.Current_Request_Id;
+         Base_Fields : constant Field_Array :=
+           (if Req_Id'Length > 0 then Fields & Field_Array'[1 => KV ("request_id", Req_Id)] else Fields);
+         Safe_Fields : constant Field_Array := ChronAda.Safety.Sanitize_Fields (Base_Fields);
          Rec         : constant ChronAda.Records.Log_Record :=
            ChronAda.Records.Make_Record
              (Timestamp   => Ada.Calendar.Clock,
@@ -887,6 +897,9 @@ package body ChronAda.IO is
          else
             Dispatch_Record (Rec);
          end if;
+
+         ChronAda.Extensions.Record_Emitted (Level);
+         ChronAda.Extensions.Invoke_Hook (Level, Clean_Name, Safe_Msg);
       end;
    end Write_Entry;
 
