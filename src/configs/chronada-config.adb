@@ -16,6 +16,7 @@ with Ada.Text_IO;
 with ChronAda.Config.Defaults;
 with ChronAda.Hierarchy;
 with ChronAda.IO;
+with ChronAda.Sinks;
 with TOML;
 with TOML.File_IO;
 
@@ -37,6 +38,10 @@ package body ChronAda.Config is
       Target : in out Boolean);
    procedure Apply_Branches (Branches_Table : in TOML.TOML_Value);
    procedure Apply_Focus (Focus_Table : in TOML.TOML_Value);
+   procedure Read_File_Section
+     (File_Tbl  : in     TOML.TOML_Value;
+      Log_Dir   : in out Unbounded_String;
+      File_Opts : in out ChronAda.Sinks.File_Options);
 
    --  =========================================================================
    --  POMOCNICZE PROCEDURY WEWNĘTRZNE
@@ -55,6 +60,7 @@ package body ChronAda.Config is
    begin
       ChronAda.Hierarchy.Clear_Branches;
       ChronAda.IO.Set_Mode (Cfg.Mode);
+      ChronAda.IO.Set_File_Options (Cfg.File_Opts);
       ChronAda.IO.Open_Session
         (Log_Dir     => Log_Dir,
          Min_Level   => Cfg.Min_Level,
@@ -125,6 +131,91 @@ package body ChronAda.Config is
          end;
       end loop;
    end Apply_Branches;
+
+   procedure Read_File_Section
+     (File_Tbl  : in     TOML.TOML_Value;
+      Log_Dir   : in out Unbounded_String;
+      File_Opts : in out ChronAda.Sinks.File_Options) is
+   begin
+      if File_Tbl.Has ("log_dir") and then File_Tbl.Get ("log_dir").Kind = TOML.TOML_String then
+         Log_Dir := File_Tbl.Get ("log_dir").As_Unbounded_String;
+      end if;
+
+      if File_Tbl.Has ("formats") and then File_Tbl.Get ("formats").Kind = TOML.TOML_Array then
+         declare
+            Arr     : constant TOML.TOML_Value     := File_Tbl.Get ("formats");
+            Parsed  : ChronAda.Sinks.Format_Flags  := [others => False];
+            Any_Set : Boolean                      := False;
+         begin
+            for Idx in 1 .. Arr.Length loop
+               declare
+                  Item : constant TOML.TOML_Value := Arr.Item (Idx);
+               begin
+                  if Item.Kind = TOML.TOML_String then
+                     declare
+                        Name : constant String := Ada.Characters.Handling.To_Lower (Item.As_String);
+                     begin
+                        if Name = "plain" then
+                           Parsed (ChronAda.Sinks.Format_Plain) := True;
+                           Any_Set := True;
+                        elsif Name = "json" or else Name = "jsonl" then
+                           Parsed (ChronAda.Sinks.Format_Json) := True;
+                           Any_Set := True;
+                        elsif Name = "logfmt" or else Name = "fmt" then
+                           Parsed (ChronAda.Sinks.Format_Logfmt) := True;
+                           Any_Set := True;
+                        end if;
+                     end;
+                  end if;
+               end;
+            end loop;
+
+            if Any_Set then
+               File_Opts.Formats := Parsed;
+            end if;
+         end;
+      end if;
+
+      if File_Tbl.Has ("on_start") and then File_Tbl.Get ("on_start").Kind = TOML.TOML_String then
+         declare
+            Mode_Name : constant String :=
+              Ada.Characters.Handling.To_Lower (File_Tbl.Get ("on_start").As_String);
+         begin
+            if Mode_Name = "new_file" then
+               File_Opts.On_Start := ChronAda.Sinks.On_Start_New_File;
+            elsif Mode_Name = "append_daily" then
+               File_Opts.On_Start := ChronAda.Sinks.On_Start_Append_Daily;
+            end if;
+         end;
+      end if;
+
+      Read_Bool (File_Tbl, "split_by_level", File_Opts.Split_By_Level);
+      Read_Bool (File_Tbl, "rotate_daily", File_Opts.Rotate_Daily);
+
+      if File_Tbl.Has ("max_file_size_bytes")
+        and then File_Tbl.Get ("max_file_size_bytes").Kind = TOML.TOML_Integer
+      then
+         declare
+            Raw : constant TOML.Any_Integer := File_Tbl.Get ("max_file_size_bytes").As_Integer;
+         begin
+            if Raw >= 0 and then Raw <= TOML.Any_Integer (Natural'Last) then
+               File_Opts.Max_File_Size_Bytes := Natural (Raw);
+            end if;
+         end;
+      end if;
+
+      if File_Tbl.Has ("retention_days")
+        and then File_Tbl.Get ("retention_days").Kind = TOML.TOML_Integer
+      then
+         declare
+            Raw : constant TOML.Any_Integer := File_Tbl.Get ("retention_days").As_Integer;
+         begin
+            if Raw >= 0 and then Raw <= TOML.Any_Integer (Natural'Last) then
+               File_Opts.Retention_Days := Natural (Raw);
+            end if;
+         end;
+      end if;
+   end Read_File_Section;
 
    procedure Apply_Focus (Focus_Table : in TOML.TOML_Value) is
       Target         : Unbounded_String;
@@ -328,15 +419,12 @@ package body ChronAda.Config is
             end;
          end if;
 
-         --  4. Plik sesyjny (rozszerzalny o formats / on_start w Paczce 5).
+         --  4. Plik sesyjny (wieloformat, split_by_level, on_start, rotacja, retencja).
          if Root.Has ("file") and then Root.Get ("file").Kind = TOML.TOML_Table then
-            declare
-               File_Tbl : constant TOML.TOML_Value := Root.Get ("file");
-            begin
-               if File_Tbl.Has ("log_dir") and then File_Tbl.Get ("log_dir").Kind = TOML.TOML_String then
-                  Log_Dir := File_Tbl.Get ("log_dir").As_Unbounded_String;
-               end if;
-            end;
+            Read_File_Section
+              (File_Tbl  => Root.Get ("file"),
+               Log_Dir   => Log_Dir,
+               File_Opts => Cfg.File_Opts);
          end if;
 
          --  5. Zastosowanie bazy, potem gałęzi i Focus (żeby nie zostały nadpisane).

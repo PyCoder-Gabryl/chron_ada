@@ -42,6 +42,10 @@ package ChronAda.IO is
 
    procedure Set_Time_Fraction (Enabled : in Boolean);
 
+   procedure Set_File_Options (Options : in ChronAda.Sinks.File_Options);
+
+   function Get_File_Options return ChronAda.Sinks.File_Options;
+
    --  =========================================================================
    --  VERBOSE, MUTE / UNMUTE ORAZ FOCUS
    --  =========================================================================

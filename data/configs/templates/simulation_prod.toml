@@ -1,8 +1,5 @@
 #  ============================================================================
 #  ChronAda Logger - Szablon konfiguracyjny: SIMULATION_PROD
-#  ----------------------------------------------------------------------------
-#  Lokalna symulacja srodowiska produkcyjnego: identyczne reguly logowania jak
-#  w prod.toml, ale wydzielony katalog logow (logs_sim), aby nie mieszac plikow.
 #  ============================================================================
 
 [logger]
@@ -21,12 +18,14 @@ max_entries = 1000
 
 [file]
 log_dir = "logs_sim"
-#  Pola zarezerwowane pod Paczke 5:
-#  formats = ["json", "plain"]
-#  on_start = "new_file"
+formats = ["json", "logfmt"]
+on_start = "new_file"
+split_by_level = false
+max_file_size_bytes = 0
+rotate_daily = true
+retention_days = 7
 
 [branches]
-#  Przyklad diagnostyki jednego modulu w warunkach zblizonych do produkcji:
 #  "App.Database" = { level = "DEBUG" }
 
 [focus]

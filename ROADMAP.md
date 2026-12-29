@@ -343,11 +343,11 @@ Assert (Log.Contains (Error, "connection refused"));
   - [x] Schemat konfiguracji TOML i loader oparty o `ada_toml`
   - [x] Gotowe szablony (`dev.toml`, `test.toml`, `prod.toml`, `simulation_prod.toml`)
   - [x] Spięcie konfiguracji z poziomami, gałęziami, sinkami, formatami i trybami
-- [ ] **Paczka 5 — Wiele formatów i zarządzanie plikami**
-  - [ ] Formaty `plain`, `json` (JSON Lines) i `fmd` (dowolna kombinacja naraz)
-  - [ ] Opcja `split_by_level`
-  - [ ] `on_start = "new_file" | "append_daily"`
-  - [ ] Rotacja po rozmiarze i/lub dacie + podstawowa retencja (kasowanie starych plików)
+- [x] **Paczka 5 — Wiele formatów i zarządzanie plikami**
+  - [x] Formaty `plain`, `json` (JSON Lines) i `logfmt` (dowolna kombinacja naraz)
+  - [x] Opcja `split_by_level`
+  - [x] `on_start = "new_file" | "append_daily"`
+  - [x] Rotacja po rozmiarze i/lub dacie + podstawowa retencja (kasowanie starych plików)
 - [ ] **Paczka 6 — Bezpieczeństwo danych i odporność sesji**
   - [ ] Oznaczanie pól wrażliwych (`Sensitive`) i maskowanie
   - [ ] `run_id` i maksymalna długość wiadomości

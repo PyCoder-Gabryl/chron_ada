@@ -1,17 +1,13 @@
 --  ============================================================================
---  PROJECT:          ChronAda Logger
+--  PROJECT:          chron_ada
 --  AUTHOR:           PyCoder Gabryl
---  EMAIL:            pycoder.gabryl@gmail.com
---  GITHUB:           https://github.com/PyCoder-Gabryl
 --  LICENSE:          Apache License 2.0
 --  ============================================================================
 --  DESCRIPTION:      Interfejs sinków docelowych (Sink_Interface) oraz gotowe
---                    implementacje Console_Sink (ANSI), File_Sink (sesyjny
---                    zapis do logs/YYYY/MM/DD/), Null_Sink (wyciszenie)
---                    oraz Memory_Sink (ograniczony bufor FIFO thread-safe
---                    do testów AUnit i okien GUI).
---                    Zasada bezpieczeństwa: wewnątrz Write/Flush/Close nie
---                    wolno wywoływać procedur ChronAda.* (ryzyko deadlocka).
+--                    implementacje Console_Sink (ANSI), File_Sink (wiele
+--                    formatów plain/json/logfmt, split_by_level, new_file /
+--                    append_daily, rotacja numerowana .001 i retencja),
+--                    Null_Sink oraz Memory_Sink (bufor FIFO thread-safe).
 --  ============================================================================
 --  PATH:             src/driver/chronada-sinks.ads
 --  CREATED:          2026-12-27
@@ -44,6 +40,37 @@ package ChronAda.Sinks is
    type Sink_Access is access all Sink_Interface'Class;
 
    --  =========================================================================
+   --  KONFIGURACJA PLIKÓW (WIELOFORMATOWOŚĆ, ROTACJA, RETENCJA)
+   --  =========================================================================
+
+   type File_Format_Type is (Format_Plain, Format_Json, Format_Logfmt);
+
+   type Format_Flags is array (File_Format_Type) of Boolean;
+
+   Default_Formats : constant Format_Flags := [Format_Plain => True, others => False];
+
+   type Start_Mode_Type is (On_Start_New_File, On_Start_Append_Daily);
+
+   type Level_Bucket_Type is
+     (Bucket_All,
+      Bucket_Trace,
+      Bucket_Debug,
+      Bucket_Info,
+      Bucket_Warn,
+      Bucket_Error,
+      Bucket_Critical,
+      Bucket_Custom);
+
+   type File_Options is record
+      Formats             : Format_Flags    := Default_Formats;
+      On_Start            : Start_Mode_Type := On_Start_New_File;
+      Split_By_Level      : Boolean         := False;
+      Max_File_Size_Bytes : Natural         := 0;  --  0 = rotacja po rozmiarze wyłączona
+      Rotate_Daily        : Boolean         := True;
+      Retention_Days      : Natural         := 0;  --  0 = retencja wyłączona
+   end record;
+
+   --  =========================================================================
    --  CONSOLE_SINK (kolorowy wypis ANSI na stdout)
    --  =========================================================================
 
@@ -66,13 +93,17 @@ package ChronAda.Sinks is
    overriding procedure Close (Self : in out Console_Sink);
 
    --  =========================================================================
-   --  FILE_SINK (zapis sesji do logs/YYYY/MM/DD/chron-*.log)
+   --  FILE_SINK (plain / json / logfmt, split_by_level, rotacja, retencja)
    --  =========================================================================
 
    type File_Sink is limited new Sink_Interface with private;
 
-   --  Otwiera plik sesyjny (zamykając ewentualny poprzedni).
-   --  Błędy dysku wypisywane są na stderr (zasada fail-safe).
+   procedure Set_Options
+     (Self    : in out File_Sink;
+      Options : in     File_Options);
+
+   function Get_Options (Self : in File_Sink) return File_Options;
+
    procedure Open
      (Self    : in out File_Sink;
       Log_Dir : in     String;
@@ -132,7 +163,6 @@ package ChronAda.Sinks is
 
    function Dropped_Count (Self : in Memory_Sink) return Natural;
 
-   --  Przeszukuje sformatowane linie (z zamaskowanymi polami Secret).
    function Contains
      (Self      : in Memory_Sink;
       Substring : in String) return Boolean;
@@ -161,7 +191,6 @@ private
    package Entry_Lists is new Ada.Containers.Doubly_Linked_Lists
      (Element_Type => Stored_Entry);
 
-   --  Chroniony bufor kołowy FIFO (O(1) przy usuwaniu najstarszego wpisu).
    protected type Memory_Buffer is
       procedure Configure (Max_Entries : in Memory_Capacity);
       procedure Push (Level : in Level_Type; Line : in String);
@@ -180,16 +209,31 @@ private
       Items    : Entry_Lists.List;
    end Memory_Buffer;
 
+   type File_Slot is limited record
+      File          : Ada.Text_IO.File_Type;
+      Opened        : Boolean := False;
+      File_Path     : Ada.Strings.Unbounded.Unbounded_String;
+      Bytes_Written : Natural := 0;
+   end record;
+
+   type Slot_Matrix is array (File_Format_Type, Level_Bucket_Type) of File_Slot;
+
    type Console_Sink is limited new Sink_Interface with record
       Colors_Enabled : Boolean := True;
       Formatter      : ChronAda.Formatters.Plain_Formatter;
    end record;
 
    type File_Sink is limited new Sink_Interface with record
-      File      : Ada.Text_IO.File_Type;
-      Opened    : Boolean := False;
-      File_Path : Ada.Strings.Unbounded.Unbounded_String;
-      Formatter : ChronAda.Formatters.Plain_Formatter;
+      Options          : File_Options;
+      Log_Dir          : Ada.Strings.Unbounded.Unbounded_String;
+      Session_Active   : Boolean := False;
+      Active_Date      : String (1 .. 10) := "0000-00-00";
+      Session_Tag      : String (1 .. 19) := "0000-00-00T00-00-00";
+      Primary_Path     : Ada.Strings.Unbounded.Unbounded_String;
+      Plain_Fmt        : ChronAda.Formatters.Plain_Formatter;
+      Json_Fmt         : ChronAda.Formatters.Json_Formatter;
+      Logfmt_Fmt       : ChronAda.Formatters.Logfmt_Formatter;
+      Slots            : Slot_Matrix;
    end record;
 
    type Memory_Sink is limited new Sink_Interface with record

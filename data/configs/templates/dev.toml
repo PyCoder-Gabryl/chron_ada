@@ -1,58 +1,39 @@
 #  ============================================================================
 #  ChronAda Logger - Szablon konfiguracyjny: DEV (programistyczny)
-#  ----------------------------------------------------------------------------
-#  Kolejnosc nakladania:
-#    1. Najpierw preset z pola [logger].mode (wartosci bazowe).
-#    2. Nastepnie jawnie podane wartosci w pozostalych sekcjach.
-#    3. W razie braku lub bledu pliku stosowane sa wartosci domyslne
-#       zdefiniowane w: src/configs/chronada-config-defaults.ads
 #  ============================================================================
 
 [logger]
-#  Dozwolone tryby: "dev" | "test" | "prod" | "simulation_prod"
 mode = "dev"
-
-#  Minimalny globalny poziom (wielkosc liter bez znaczenia):
-#  "TRACE" | "DEBUG" | "INFO" | "WARN" | "ERROR" | "CRITICAL" | "FATAL"
-#  lub liczba calkowita z zakresu 0 .. 100 (np. 35 dla wlasnego poziomu).
 min_level = "DEBUG"
-
-#  Czy domyslnie dopisywac metadane Verbose (src=plik:linia, task=..., .fff)?
 verbose = false
-
-#  Czy wlaczac czesc ulamkowa sekund w znacznikach czasu?
 time_fraction = true
 
 [console]
-#  Wypisywanie na standardowe wyjscie (terminal).
 enabled = true
-#  Kolorowanie ANSI wedlug poziomu waznosci (tylko konsola).
 colors = true
 
 [memory]
-#  Wbudowany bufor FIFO w pamieci (przydatny glownie w testach lub podgladzie).
 enabled = false
-#  Maksymalna liczba pamietanych wpisow (zakres: 1 .. 100000).
 max_entries = 1000
 
 [file]
-#  Katalog bazowy dla struktury logs/YYYY/MM/DD/chron-*.log.
-#  Pusty ciag "" wylacza zapis do pliku.
 log_dir = "logs"
-#  Pola zarezerwowane pod Paczke 5 (formaty plikow i strategia startu):
-#  formats = ["plain"]
-#  on_start = "new_file"
+#  Dozwolone formaty (dowolna kombinacja): "plain", "json", "logfmt"
+formats = ["plain"]
+#  Strategia startu: "new_file" | "append_daily"
+on_start = "new_file"
+#  Osobne pliki per poziom (chron-...-info.log, chron-...-error.log)
+split_by_level = false
+#  Rotacja po rozmiarze w bajtach (0 = wylaczona; sufiks .001, .002, ...)
+max_file_size_bytes = 0
+#  Automatyczna rotacja po zmianie dnia (YYYY/MM/DD)
+rotate_daily = true
+#  Kasowanie plikow logow starszych niz N dni (0 = wylaczona)
+retention_days = 0
 
 [branches]
-#  Nadpisania dla konkretnych galezi (klucze z kropkami piszemy w cudzyslowie!).
-#  Dostepne pola inline: level (nazwa lub 0..100), verbose (bool), muted (bool).
-#  Przyklad:
 #  "App.Network" = { level = "TRACE", verbose = true }
-#  "App.UI"      = { muted = true }
 
 [focus]
-#  Opcjonalne zawezenie logow tylko do wybranej galezi i jej potomkow.
-#  Pusty ciag "" oznacza brak Focus.
 target = ""
-#  Czy przepuszczac bledy >= CRITICAL z innych galezi podczas aktywnego Focus?
 allow_critical = true

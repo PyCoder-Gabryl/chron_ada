@@ -271,6 +271,20 @@ package body ChronAda.IO is
       Default_Memory.Set_Time_Fraction (Enabled);
    end Set_Time_Fraction;
 
+   procedure Set_File_Options (Options : in ChronAda.Sinks.File_Options) is
+      Lock_Guard : Lock_Guard_Type;
+      pragma Unreferenced (Lock_Guard);
+   begin
+      Default_File.Set_Options (Options);
+   end Set_File_Options;
+
+   function Get_File_Options return ChronAda.Sinks.File_Options is
+      Lock_Guard : Lock_Guard_Type;
+      pragma Unreferenced (Lock_Guard);
+   begin
+      return Default_File.Get_Options;
+   end Get_File_Options;
+
    --  =========================================================================
    --  VERBOSE, MUTE / UNMUTE ORAZ FOCUS
    --  =========================================================================

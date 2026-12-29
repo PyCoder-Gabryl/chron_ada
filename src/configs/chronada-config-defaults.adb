@@ -26,7 +26,8 @@ package body ChronAda.Config.Defaults is
                Memory_Max_Entries   => Default_Memory_Max_Entries,
                Time_Fraction        => True,
                Verbose              => False,
-               Focus_Allow_Critical => True);
+               Focus_Allow_Critical => True,
+               File_Opts            => Default_File_Options);
          when Mode_Test =>
             return
               (Mode                 => Mode_Test,
@@ -37,10 +38,11 @@ package body ChronAda.Config.Defaults is
                Memory_Max_Entries   => Default_Memory_Max_Entries,
                Time_Fraction        => False,
                Verbose              => False,
-               Focus_Allow_Critical => True);
-         when Mode_Prod | Mode_Simulation_Prod =>
+               Focus_Allow_Critical => True,
+               File_Opts            => Default_File_Options);
+         when Mode_Prod =>
             return
-              (Mode                 => Mode,
+              (Mode                 => Mode_Prod,
                Min_Level            => Level_Info,
                Use_Colors           => False,
                Use_Console          => True,
@@ -48,7 +50,35 @@ package body ChronAda.Config.Defaults is
                Memory_Max_Entries   => Default_Memory_Max_Entries,
                Time_Fraction        => True,
                Verbose              => False,
-               Focus_Allow_Critical => True);
+               Focus_Allow_Critical => True,
+               File_Opts            =>
+                 (Formats             => [ChronAda.Sinks.Format_Json => True, others => False],
+                  On_Start            => ChronAda.Sinks.On_Start_Append_Daily,
+                  Split_By_Level      => False,
+                  Max_File_Size_Bytes => 0,
+                  Rotate_Daily        => True,
+                  Retention_Days      => 0));
+         when Mode_Simulation_Prod =>
+            return
+              (Mode                 => Mode_Simulation_Prod,
+               Min_Level            => Level_Info,
+               Use_Colors           => False,
+               Use_Console          => True,
+               Use_Memory           => False,
+               Memory_Max_Entries   => Default_Memory_Max_Entries,
+               Time_Fraction        => True,
+               Verbose              => False,
+               Focus_Allow_Critical => True,
+               File_Opts            =>
+                 (Formats             =>
+                    [ChronAda.Sinks.Format_Json   => True,
+                     ChronAda.Sinks.Format_Logfmt => True,
+                     others                       => False],
+                  On_Start            => ChronAda.Sinks.On_Start_New_File,
+                  Split_By_Level      => False,
+                  Max_File_Size_Bytes => 0,
+                  Rotate_Daily        => True,
+                  Retention_Days      => 0));
       end case;
    end For_Mode;
 
