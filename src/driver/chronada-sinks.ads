@@ -4,10 +4,11 @@
 --  LICENSE:          Apache License 2.0
 --  ============================================================================
 --  DESCRIPTION:      Interfejs sinków docelowych (Sink_Interface) oraz gotowe
---                    implementacje Console_Sink (ANSI), File_Sink (wiele
---                    formatów plain/json/logfmt, split_by_level, new_file /
---                    append_daily, rotacja numerowana .001 i retencja),
---                    Null_Sink oraz Memory_Sink (bufor FIFO thread-safe).
+--                    implementacje Console_Sink (ANSI), File_Sink (bieżąca
+--                    sesja w logs/, archiwum w logs/archive/YYYY/MM/DD/,
+--                    mirror_errors, file_prefix = nazwa programu, wieloformat
+--                    plain/json/logfmt, rotacja .001, retencja), Null_Sink
+--                    oraz Memory_Sink (bufor FIFO thread-safe).
 --  ============================================================================
 --  PATH:             src/driver/chronada-sinks.ads
 --  CREATED:          2026-12-27
@@ -40,7 +41,7 @@ package ChronAda.Sinks is
    type Sink_Access is access all Sink_Interface'Class;
 
    --  =========================================================================
-   --  KONFIGURACJA PLIKÓW (WIELOFORMATOWOŚĆ, ROTACJA, RETENCJA)
+   --  KONFIGURACJA PLIKÓW (UKŁAD logs/ + archive/, MIRROR BŁĘDÓW, ROTACJA)
    --  =========================================================================
 
    type File_Format_Type is (Format_Plain, Format_Json, Format_Logfmt);
@@ -62,12 +63,16 @@ package ChronAda.Sinks is
       Bucket_Custom);
 
    type File_Options is record
-      Formats             : Format_Flags    := Default_Formats;
+      Formats             : Format_Flags := Default_Formats;
       On_Start            : Start_Mode_Type := On_Start_New_File;
-      Split_By_Level      : Boolean         := False;
-      Max_File_Size_Bytes : Natural         := 0;  --  0 = rotacja po rozmiarze wyłączona
-      Rotate_Daily        : Boolean         := True;
-      Retention_Days      : Natural         := 0;  --  0 = retencja wyłączona
+      Split_By_Level      : Boolean := False;
+      Mirror_Errors       : Boolean := True;
+      Use_Program_Prefix  : Boolean := True;
+      File_Prefix         : Ada.Strings.Unbounded.Unbounded_String :=
+        Ada.Strings.Unbounded.Null_Unbounded_String;
+      Max_File_Size_Bytes : Natural := 0;  --  0 = rotacja po rozmiarze wyłączona
+      Rotate_Daily        : Boolean := True;
+      Retention_Days      : Natural := 0;  --  0 = retencja wyłączona
    end record;
 
    --  =========================================================================
@@ -93,7 +98,7 @@ package ChronAda.Sinks is
    overriding procedure Close (Self : in out Console_Sink);
 
    --  =========================================================================
-   --  FILE_SINK (plain / json / logfmt, split_by_level, rotacja, retencja)
+   --  FILE_SINK (aktywne w logs/, stare w logs/archive/YYYY/MM/DD/)
    --  =========================================================================
 
    type File_Sink is limited new Sink_Interface with private;
@@ -234,17 +239,16 @@ private
    end record;
 
    type File_Sink is limited new Sink_Interface with record
-      Options          : File_Options;
-      Log_Dir          : Ada.Strings.Unbounded.Unbounded_String;
-      Session_Active   : Boolean := False;
-      Active_Date      : String (1 .. 10) := "0000-00-00";
-      Session_Tag      : String (1 .. 19) := "0000-00-00T00-00-00";
-      Primary_Path     : Ada.Strings.Unbounded.Unbounded_String;
-      Run_Id           : Ada.Strings.Unbounded.Unbounded_String;
-      Plain_Fmt        : ChronAda.Formatters.Plain_Formatter;
-      Json_Fmt         : ChronAda.Formatters.Json_Formatter;
-      Logfmt_Fmt       : ChronAda.Formatters.Logfmt_Formatter;
-      Slots            : Slot_Matrix;
+      Options        : File_Options;
+      Log_Dir        : Ada.Strings.Unbounded.Unbounded_String;
+      Session_Active : Boolean := False;
+      Active_Date    : String (1 .. 10) := "0000-00-00";
+      Primary_Path   : Ada.Strings.Unbounded.Unbounded_String;
+      Run_Id         : Ada.Strings.Unbounded.Unbounded_String;
+      Plain_Fmt      : ChronAda.Formatters.Plain_Formatter;
+      Json_Fmt       : ChronAda.Formatters.Json_Formatter;
+      Logfmt_Fmt     : ChronAda.Formatters.Logfmt_Formatter;
+      Slots          : Slot_Matrix;
    end record;
 
    type Memory_Sink is limited new Sink_Interface with record

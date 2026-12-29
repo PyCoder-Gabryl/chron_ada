@@ -192,6 +192,11 @@ package body ChronAda.Config is
       end if;
 
       Read_Bool (File_Tbl, "split_by_level", File_Opts.Split_By_Level);
+      Read_Bool (File_Tbl, "mirror_errors", File_Opts.Mirror_Errors);
+      Read_Bool (File_Tbl, "use_program_prefix", File_Opts.Use_Program_Prefix);
+      if File_Tbl.Has ("file_prefix") and then File_Tbl.Get ("file_prefix").Kind = TOML.TOML_String then
+         File_Opts.File_Prefix := File_Tbl.Get ("file_prefix").As_Unbounded_String;
+      end if;
       Read_Bool (File_Tbl, "rotate_daily", File_Opts.Rotate_Daily);
 
       if File_Tbl.Has ("max_file_size_bytes")

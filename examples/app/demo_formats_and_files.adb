@@ -3,40 +3,42 @@
 --  AUTHOR:           PyCoder Gabryl
 --  LICENSE:          Apache License 2.0
 --  ============================================================================
---  DESCRIPTION:      Implementacja demonstracji formatów JSON Lines i logfmt.
+--  DESCRIPTION:      Implementacja demonstracji formatów plain/JSONL/logfmt
+--                    oraz rzeczywistego zapisu do logs/ (wraz z *-error.*).
 --  ============================================================================
 --  PATH:             examples/app/demo_formats_and_files.adb
 --  CREATED:          2026-12-29
 --  ============================================================================
 
 with Ada.Text_IO;
-with ChronAda.Formatters;
-with ChronAda.Records;
-with Ada.Calendar;
+with ChronAda.IO;
+with ChronAda.Sinks;
 with Log;
 
 package body Demo_Formats_And_Files is
 
    procedure Run is
-      Json_Fmt   : ChronAda.Formatters.Json_Formatter;
-      Logfmt_Fmt : ChronAda.Formatters.Logfmt_Formatter;
-      Rec        : constant ChronAda.Records.Log_Record :=
-        ChronAda.Records.Make_Record
-          (Timestamp   => Ada.Calendar.Clock,
-           Level       => Log.Level_Info,
-           Logger_Name => "App.API",
-           Message     => "Obsluzono zadanie HTTP",
-           Fields      => [Log.KV ("status", "200"),
-                           Log.KV ("duration_ms", "18"),
-                           Log.Secret ("token", "tajny-klucz")],
-           Verbose     => True,
-           Task_Name   => "http_worker",
-           Source      => "demo_formats_and_files.adb:28");
+      Opts : ChronAda.Sinks.File_Options;
    begin
       Ada.Text_IO.New_Line;
       Ada.Text_IO.Put_Line ("========== [FILE: examples/app/demo_formats_and_files.adb] ==========");
-      Ada.Text_IO.Put_Line ("JSONL : " & Json_Fmt.Format (Rec));
-      Ada.Text_IO.Put_Line ("LOGFMT: " & Logfmt_Fmt.Format (Rec));
+
+      Opts.Formats       := [others => True];
+      Opts.Mirror_Errors := True;
+      ChronAda.IO.Set_File_Options (Opts);
+      Log.Init
+        (Log_Dir     => "logs",
+         Min_Level   => Log.Level_Info,
+         Use_Colors  => True,
+         Use_Console => True,
+         Use_Memory  => True);
+
+      Log.Info ("Wpis zapisany jednoczesnie do .log, .jsonl i .logfmt",
+                [Log.KV ("status", "200"),
+                 Log.KV ("duration_ms", "18"),
+                 Log.Secret ("token", "tajny-klucz")]);
+      Log.Error ("Blad zapisany do glownego dziennika ORAZ do *-error.*",
+                 [Log.KV ("code", "E500")]);
    end Run;
 
 end Demo_Formats_And_Files;

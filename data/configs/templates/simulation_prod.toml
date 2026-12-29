@@ -17,10 +17,12 @@ enabled = false
 max_entries = 1000
 
 [file]
-log_dir = "logs_sim"
+log_dir = "logs"
+file_prefix = "sim"
 formats = ["json", "logfmt"]
 on_start = "new_file"
 split_by_level = false
+mirror_errors = true
 max_file_size_bytes = 0
 rotate_daily = true
 retention_days = 7

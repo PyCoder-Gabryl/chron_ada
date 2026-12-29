@@ -55,6 +55,9 @@ package body ChronAda.Config.Defaults is
                  (Formats             => [ChronAda.Sinks.Format_Json => True, others => False],
                   On_Start            => ChronAda.Sinks.On_Start_Append_Daily,
                   Split_By_Level      => False,
+                  Mirror_Errors       => True,
+                  Use_Program_Prefix  => True,
+                  File_Prefix         => Ada.Strings.Unbounded.Null_Unbounded_String,
                   Max_File_Size_Bytes => 0,
                   Rotate_Daily        => True,
                   Retention_Days      => 0));
@@ -76,6 +79,9 @@ package body ChronAda.Config.Defaults is
                      others                       => False],
                   On_Start            => ChronAda.Sinks.On_Start_New_File,
                   Split_By_Level      => False,
+                  Mirror_Errors       => True,
+                  Use_Program_Prefix  => True,
+                  File_Prefix         => Ada.Strings.Unbounded.To_Unbounded_String ("sim"),
                   Max_File_Size_Bytes => 0,
                   Rotate_Daily        => True,
                   Retention_Days      => 0));

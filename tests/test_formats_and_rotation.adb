@@ -3,7 +3,8 @@
 --  AUTHOR:           PyCoder Gabryl
 --  LICENSE:          Apache License 2.0
 --  ============================================================================
---  DESCRIPTION:      Implementacja testów jednostkowych AUnit dla Paczki 5.
+--  DESCRIPTION:      Implementacja testów jednostkowych AUnit dla Paczki 5
+--                    oraz nowego układu logs/ + archive/ + mirror_errors.
 --  ============================================================================
 --  PATH:             tests/test_formats_and_rotation.adb
 --  CREATED:          2026-12-29
@@ -115,21 +116,29 @@ package body Test_Formats_And_Rotation is
       pragma Unreferenced (T);
       Dir   : constant String            := "obj/test_chronada_formats";
       Stamp : constant Ada.Calendar.Time := Ada.Calendar.Time_Of (2026, 12, 29, 3_600.0);
-      Day   : constant String            := Dir & "/2026/12/29";
       Sink  : ChronAda.Sinks.File_Sink;
       Opts  : constant ChronAda.Sinks.File_Options :=
         (Formats             => [others => True],
-         On_Start            => ChronAda.Sinks.On_Start_Append_Daily,
+         On_Start            => ChronAda.Sinks.On_Start_New_File,
          Split_By_Level      => False,
+         Mirror_Errors       => True,
+         Use_Program_Prefix  => True,
+         File_Prefix         => To_Unbounded_String ("chron"),
          Max_File_Size_Bytes => 120,
          Rotate_Daily        => True,
          Retention_Days      => 0);
-      Rec   : constant ChronAda.Records.Log_Record :=
+      Rec_Info : constant ChronAda.Records.Log_Record :=
         ChronAda.Records.Make_Record
           (Timestamp   => Stamp,
            Level       => Log.Level_Info,
            Logger_Name => "App.Test",
            Message     => "Wiadomosc testowa wystarczajaco dluga aby wywolac rotacje");
+      Rec_Err  : constant ChronAda.Records.Log_Record :=
+        ChronAda.Records.Make_Record
+          (Timestamp   => Stamp,
+           Level       => Log.Level_Error,
+           Logger_Name => "App.Test",
+           Message     => "Symulowany blad do pliku error");
    begin
       if Ada.Directories.Exists (Dir) then
          Ada.Directories.Delete_Tree (Dir);
@@ -138,26 +147,35 @@ package body Test_Formats_And_Rotation is
       Sink.Set_Options (Opts);
       Sink.Open (Log_Dir => Dir, Stamp => Stamp);
 
-      for Idx in 1 .. 5 loop
-         Sink.Write (Rec);
+      for Idx in 1 .. 4 loop
+         Sink.Write (Rec_Info);
       end loop;
+      Sink.Write (Rec_Err);
       Sink.Close;
 
-      Assert (Count_Matching_Files (Day, "*.log") >= 2,
-              "Rotacja numerowana powinna utworzyc co najmniej .log i .001.log");
-      Assert (Count_Matching_Files (Day, "*.jsonl") >= 2,
-              "Wieloformat powinien utworzyc rowniez pliki .jsonl");
-      Assert (Count_Matching_Files (Day, "*.logfmt") >= 2,
-              "Wieloformat powinien utworzyc rowniez pliki .logfmt");
+      Assert (Count_Matching_Files (Dir, "chron*.log") >= 2,
+              "Rotacja numerowana powinna utworzyc co najmniej chron.log i chron.001.log");
+      Assert (Ada.Directories.Exists (Dir & "/chron-error.log"),
+              "mirror_errors powinien utworzyc chron-error.log");
+      Assert (Ada.Directories.Exists (Dir & "/chron-error.jsonl"),
+              "mirror_errors powinien utworzyc chron-error.jsonl");
+      Assert (Ada.Directories.Exists (Dir & "/chron-error.logfmt"),
+              "mirror_errors powinien utworzyc chron-error.logfmt");
 
       declare
-         Json_Text : constant String := Read_All (Day & "/chron-2026-12-29.jsonl");
+         Err_Json : constant String := Read_All (Dir & "/chron-error.jsonl");
       begin
-         Assert (Ada.Strings.Fixed.Index (Json_Text, """event"":""session_start""") > 0,
-                 "Plik JSONL powinien miec poprawny rekord JSON session_start");
-         Assert (Ada.Strings.Fixed.Index (Json_Text, """event"":""session_end""") > 0,
-                 "Plik JSONL powinien miec poprawny rekord JSON session_end");
+         Assert (Ada.Strings.Fixed.Index (Err_Json, "Symulowany blad") > 0,
+                 "Plik bledow powinien zawierac wpis ERROR");
+         Assert (Ada.Strings.Fixed.Index (Err_Json, "Wiadomosc testowa") = 0,
+                 "Plik bledow nie powinien zawierac wpisow INFO");
       end;
+
+      --  Nowa sesja przenosi poprzednie pliki do archive/.
+      Sink.Open (Log_Dir => Dir, Stamp => Stamp);
+      Sink.Close;
+      Assert (Ada.Directories.Exists (Dir & "/archive"),
+              "Nowa sesja powinna utworzyc katalog archive/");
 
       if Ada.Directories.Exists (Dir) then
          Ada.Directories.Delete_Tree (Dir);
@@ -183,6 +201,8 @@ package body Test_Formats_And_Rotation is
       Assert (Opts.Formats (ChronAda.Sinks.Format_Json)
               and then Opts.Formats (ChronAda.Sinks.Format_Logfmt),
               "simulation_prod.toml powinien wlaczyc json i logfmt");
+      Assert (To_String (Opts.File_Prefix) = "sim",
+              "simulation_prod.toml powinien ustawic file_prefix = sim");
 
       Log.Set_Mode (Log.Mode_Test);
    end Test_Toml_File_Options;
@@ -197,7 +217,7 @@ package body Test_Formats_And_Rotation is
       use AUnit.Test_Cases.Registration;
    begin
       Register_Routine (T, Test_Json_And_Logfmt_Formatters'Access, "Formatowanie JSONL i logfmt + maskowanie Secret");
-      Register_Routine (T, Test_Multi_Format_And_Rotation'Access, "Wieloformat plain/json/logfmt i rotacja .001");
+      Register_Routine (T, Test_Multi_Format_And_Rotation'Access, "Uklad logs/ + archive/, mirror_errors i rotacja .001");
       Register_Routine (T, Test_Toml_File_Options'Access, "Parsowanie sekcji [file] z szablonow TOML");
    end Register_Tests;
 

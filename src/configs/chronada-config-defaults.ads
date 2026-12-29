@@ -11,6 +11,7 @@
 --  CREATED:          2026-12-29
 --  ============================================================================
 
+with Ada.Strings.Unbounded;
 with ChronAda.Sinks;
 
 package ChronAda.Config.Defaults is
@@ -31,20 +32,23 @@ package ChronAda.Config.Defaults is
      (Formats             => ChronAda.Sinks.Default_Formats,
       On_Start            => ChronAda.Sinks.On_Start_New_File,
       Split_By_Level      => False,
+      Mirror_Errors       => True,
+      Use_Program_Prefix  => True,
+      File_Prefix         => Ada.Strings.Unbounded.Null_Unbounded_String,
       Max_File_Size_Bytes => 0,
       Rotate_Daily        => True,
       Retention_Days      => 0);
 
    type Baseline_Config is record
-      Mode                 : Mode_Type                  := Default_Mode;
-      Min_Level            : Level_Type                 := Default_Min_Level;
-      Use_Colors           : Boolean                    := Default_Use_Colors;
-      Use_Console          : Boolean                    := Default_Use_Console;
-      Use_Memory           : Boolean                    := Default_Use_Memory;
-      Memory_Max_Entries   : Memory_Capacity            := Default_Memory_Max_Entries;
-      Time_Fraction        : Boolean                    := Default_Time_Fraction;
-      Verbose              : Boolean                    := Default_Verbose;
-      Focus_Allow_Critical : Boolean                    := Default_Focus_Allow_Critical;
+      Mode                 : Mode_Type                   := Default_Mode;
+      Min_Level            : Level_Type                  := Default_Min_Level;
+      Use_Colors           : Boolean                     := Default_Use_Colors;
+      Use_Console          : Boolean                     := Default_Use_Console;
+      Use_Memory           : Boolean                     := Default_Use_Memory;
+      Memory_Max_Entries   : Memory_Capacity             := Default_Memory_Max_Entries;
+      Time_Fraction        : Boolean                     := Default_Time_Fraction;
+      Verbose              : Boolean                     := Default_Verbose;
+      Focus_Allow_Critical : Boolean                     := Default_Focus_Allow_Critical;
       File_Opts            : ChronAda.Sinks.File_Options := Default_File_Options;
    end record;
 

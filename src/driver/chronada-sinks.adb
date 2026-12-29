@@ -3,15 +3,17 @@
 --  AUTHOR:           PyCoder Gabryl
 --  LICENSE:          Apache License 2.0
 --  ============================================================================
---  DESCRIPTION:      Implementacja sinków Console_Sink, File_Sink (plain/json/
---                    logfmt, split_by_level, append_daily, rotacja numerowana
---                    .001 oraz retencja), Null_Sink i Memory_Sink.
+--  DESCRIPTION:      Implementacja sinków Console_Sink, File_Sink (bieżąca
+--                    sesja w logs/, archiwizacja do logs/archive/YYYY/MM/DD/,
+--                    mirror_errors, file_prefix = nazwa programu, wieloformat,
+--                    rotacja .001, retencja), Null_Sink oraz Memory_Sink.
 --  ============================================================================
 --  PATH:             src/driver/chronada-sinks.adb
 --  CREATED:          2026-12-27
 --  ============================================================================
 
 with Ada.Characters.Latin_1;
+with Ada.Command_Line;
 with Ada.Directories;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
@@ -32,22 +34,17 @@ package body ChronAda.Sinks is
    --  Deklaracje zapowiadające procedur pomocniczych wymagane przez -gnatys.
    function Level_Color (Level : in Level_Type) return String;
    function Format_Extension (Fmt : in File_Format_Type) return String;
+   function Is_Log_Extension (Ext : in String) return Boolean;
    function Bucket_For (Level : in Level_Type; Split : in Boolean) return Level_Bucket_Type;
    function Bucket_Suffix (Bucket : in Level_Bucket_Type) return String;
+   function Effective_Prefix (Options : in File_Options) return String;
    function Build_Session_Tag (Stamp : in Timestamp_String) return String;
-   function Build_Day_Dir (Log_Dir : in String; Date_Part : in String) return String;
-   function Build_Base_Name
-     (Options     : in File_Options;
-      Date_Part   : in String;
-      Session_Tag : in String;
-      Bucket      : in Level_Bucket_Type) return String;
-   function Build_File_Path
-     (Log_Dir     : in String;
-      Options     : in File_Options;
-      Date_Part   : in String;
-      Session_Tag : in String;
-      Fmt         : in File_Format_Type;
-      Bucket      : in Level_Bucket_Type) return String;
+   function Build_Archive_Dir (Log_Dir : in String; Date_Part : in String) return String;
+   function Build_Active_Path
+     (Log_Dir : in String;
+      Options : in File_Options;
+      Fmt     : in File_Format_Type;
+      Bucket  : in Level_Bucket_Type) return String;
    function Format_Session_Line
      (Fmt    : in File_Format_Type;
       Stamp  : in Ada.Calendar.Time;
@@ -59,6 +56,14 @@ package body ChronAda.Sinks is
    function Next_Rotated_Path
      (Base_Path : in String;
       Ext       : in String) return String;
+   function Next_Archive_Path
+     (Archive_Dir : in String;
+      Stem        : in String;
+      Tag         : in String;
+      Ext         : in String) return String;
+   procedure Archive_Active_Logs
+     (Self  : in File_Sink;
+      Stamp : in Ada.Calendar.Time);
    procedure Open_Slot
      (Self   : in out File_Sink;
       Fmt    : in     File_Format_Type;
@@ -119,6 +124,11 @@ package body ChronAda.Sinks is
       end case;
    end Format_Extension;
 
+   function Is_Log_Extension (Ext : in String) return Boolean is
+   begin
+      return Ext = "log" or else Ext = "jsonl" or else Ext = "logfmt";
+   end Is_Log_Extension;
+
    function Bucket_For (Level : in Level_Type; Split : in Boolean) return Level_Bucket_Type is
    begin
       if not Split then
@@ -140,15 +150,45 @@ package body ChronAda.Sinks is
    begin
       case Bucket is
          when Bucket_All      => return "";
-         when Bucket_Trace    => return "-trace";
-         when Bucket_Debug    => return "-debug";
-         when Bucket_Info     => return "-info";
-         when Bucket_Warn     => return "-warn";
-         when Bucket_Error    => return "-error";
-         when Bucket_Critical => return "-critical";
-         when Bucket_Custom   => return "-custom";
+         when Bucket_Trace    => return "trace";
+         when Bucket_Debug    => return "debug";
+         when Bucket_Info     => return "info";
+         when Bucket_Warn     => return "warn";
+         when Bucket_Error    => return "error";
+         when Bucket_Critical => return "critical";
+         when Bucket_Custom   => return "custom";
       end case;
    end Bucket_Suffix;
+
+   function Effective_Prefix (Options : in File_Options) return String is
+   begin
+      if Length (Options.File_Prefix) > 0 then
+         return To_String (Options.File_Prefix);
+      end if;
+
+      if not Options.Use_Program_Prefix then
+         return "";
+      end if;
+
+      declare
+         Cmd : constant String := Ada.Command_Line.Command_Name;
+      begin
+         if Cmd'Length > 0 then
+            declare
+               Name : constant String := Ada.Directories.Base_Name (Ada.Directories.Simple_Name (Cmd));
+            begin
+               if Name'Length > 0 then
+                  return Name;
+               end if;
+            end;
+         end if;
+      exception
+         when others =>
+            null;
+      end;
+
+      return "chron";
+   end Effective_Prefix;
 
    function Build_Session_Tag (Stamp : in Timestamp_String) return String is
       Date_Part : constant String := Stamp (1 .. 10);
@@ -159,42 +199,39 @@ package body ChronAda.Sinks is
       return Date_Part & "T" & Hour_Part & "-" & Min_Part & "-" & Sec_Part;
    end Build_Session_Tag;
 
-   function Build_Day_Dir (Log_Dir : in String; Date_Part : in String) return String is
+   function Build_Archive_Dir (Log_Dir : in String; Date_Part : in String) return String is
       F         : constant Positive := Date_Part'First;
-      Year_Dir  : constant String   := Ada.Directories.Compose (Log_Dir, Date_Part (F .. F + 3));
+      Arch_Root : constant String   := Ada.Directories.Compose (Log_Dir, "archive");
+      Year_Dir  : constant String   := Ada.Directories.Compose (Arch_Root, Date_Part (F .. F + 3));
       Month_Dir : constant String   := Ada.Directories.Compose (Year_Dir, Date_Part (F + 5 .. F + 6));
    begin
       return Ada.Directories.Compose (Month_Dir, Date_Part (F + 8 .. F + 9));
-   end Build_Day_Dir;
+   end Build_Archive_Dir;
 
-   function Build_Base_Name
-     (Options     : in File_Options;
-      Date_Part   : in String;
-      Session_Tag : in String;
-      Bucket      : in Level_Bucket_Type) return String is
-   begin
-      case Options.On_Start is
-         when On_Start_New_File =>
-            return "chron-" & Session_Tag & Bucket_Suffix (Bucket);
-         when On_Start_Append_Daily =>
-            return "chron-" & Date_Part & Bucket_Suffix (Bucket);
-      end case;
-   end Build_Base_Name;
-
-   function Build_File_Path
-     (Log_Dir     : in String;
-      Options     : in File_Options;
-      Date_Part   : in String;
-      Session_Tag : in String;
-      Fmt         : in File_Format_Type;
-      Bucket      : in Level_Bucket_Type) return String
+   function Build_Active_Path
+     (Log_Dir : in String;
+      Options : in File_Options;
+      Fmt     : in File_Format_Type;
+      Bucket  : in Level_Bucket_Type) return String
    is
-      Day_Dir : constant String := Build_Day_Dir (Log_Dir, Date_Part);
-      Name    : constant String :=
-        Build_Base_Name (Options, Date_Part, Session_Tag, Bucket) & Format_Extension (Fmt);
+      Prefix : constant String := Effective_Prefix (Options);
+      Suffix : constant String := Bucket_Suffix (Bucket);
+      Ext    : constant String := Format_Extension (Fmt);
    begin
-      return Ada.Directories.Compose (Day_Dir, Name);
-   end Build_File_Path;
+      if Prefix'Length = 0 then
+         if Suffix'Length = 0 then
+            return Ada.Directories.Compose (Log_Dir, "app" & Ext);
+         else
+            return Ada.Directories.Compose (Log_Dir, Suffix & Ext);
+         end if;
+      else
+         if Suffix'Length = 0 then
+            return Ada.Directories.Compose (Log_Dir, Prefix & Ext);
+         else
+            return Ada.Directories.Compose (Log_Dir, Prefix & "-" & Suffix & Ext);
+         end if;
+      end if;
+   end Build_Active_Path;
 
    function Format_Session_Line
      (Fmt    : in File_Format_Type;
@@ -309,6 +346,91 @@ package body ChronAda.Sinks is
       end loop;
    end Next_Rotated_Path;
 
+   function Next_Archive_Path
+     (Archive_Dir : in String;
+      Stem        : in String;
+      Tag         : in String;
+      Ext         : in String) return String
+   is
+      Base : constant String := Ada.Directories.Compose (Archive_Dir, Stem & "-" & Tag & "." & Ext);
+      Idx  : Positive := 1;
+   begin
+      if not Ada.Directories.Exists (Base) then
+         return Base;
+      end if;
+
+      loop
+         declare
+            Candidate : constant String :=
+              Ada.Directories.Compose (Archive_Dir, Stem & "-" & Tag & "." & Zero_Pad_3 (Idx) & "." & Ext);
+         begin
+            if not Ada.Directories.Exists (Candidate) then
+               return Candidate;
+            end if;
+         end;
+         Idx := Idx + 1;
+      end loop;
+   end Next_Archive_Path;
+
+   procedure Archive_Active_Logs
+     (Self  : in File_Sink;
+      Stamp : in Ada.Calendar.Time)
+   is
+      Dir_Root : constant String := To_String (Self.Log_Dir);
+      Search   : Ada.Directories.Search_Type;
+      Item     : Ada.Directories.Directory_Entry_Type;
+   begin
+      if Dir_Root'Length = 0 or else not Ada.Directories.Exists (Dir_Root) then
+         return;
+      end if;
+
+      Ada.Directories.Start_Search (Search => Search, Directory => Dir_Root, Pattern => "*");
+      while Ada.Directories.More_Entries (Search) loop
+         Ada.Directories.Get_Next_Entry (Search, Item);
+         declare
+            Simple : constant String := Ada.Directories.Simple_Name (Item);
+            Full   : constant String := Ada.Directories.Full_Name (Item);
+            Ext    : constant String := Ada.Directories.Extension (Full);
+         begin
+            if Simple /= "."
+              and then Simple /= ".."
+              and then Ada.Directories.Kind (Item) = Ada.Directories.Ordinary_File
+              and then Is_Log_Extension (Ext)
+            then
+               declare
+                  File_Stamp : Ada.Calendar.Time := Stamp;
+               begin
+                  begin
+                     File_Stamp := Ada.Directories.Modification_Time (Item);
+                  exception
+                     when others =>
+                        File_Stamp := Stamp;
+                  end;
+
+                  declare
+                     Txt      : constant String :=
+                       ChronAda.Formatters.Format_Timestamp (File_Stamp, Include_Fraction => False);
+                     Arch_Dir : constant String := Build_Archive_Dir (Dir_Root, Txt (1 .. 10));
+                     Tag      : constant String := Build_Session_Tag (Txt);
+                     Stem     : constant String := Ada.Directories.Base_Name (Simple);
+                     Target   : constant String := Next_Archive_Path (Arch_Dir, Stem, Tag, Ext);
+                  begin
+                     Ada.Directories.Create_Path (Arch_Dir);
+                     Ada.Directories.Rename (Old_Name => Full, New_Name => Target);
+                  end;
+               exception
+                  when others =>
+                     null;
+               end;
+            end if;
+         end;
+      end loop;
+      Ada.Directories.End_Search (Search);
+   exception
+      when others =>
+         null;
+   end Archive_Active_Logs;
+
    function Matches_Text (Line : in Unbounded_String; Substring : in String) return Boolean is
    begin
       if Substring'Length = 0 then
@@ -324,16 +446,15 @@ package body ChronAda.Sinks is
       Stamp  : in     Ada.Calendar.Time)
    is
       Dir_Root  : constant String := To_String (Self.Log_Dir);
-      Day_Dir   : constant String := Build_Day_Dir (Dir_Root, Self.Active_Date);
-      Full_Path : constant String :=
-        Build_File_Path (Dir_Root, Self.Options, Self.Active_Date, Self.Session_Tag, Fmt, Bucket);
-      Header    : constant String := Format_Session_Line (Fmt, Stamp, "session_start", To_String (Self.Run_Id));
+      Full_Path : constant String := Build_Active_Path (Dir_Root, Self.Options, Fmt, Bucket);
+      Header    : constant String :=
+        Format_Session_Line (Fmt, Stamp, "session_start", To_String (Self.Run_Id));
    begin
       if Dir_Root'Length = 0 then
          return;
       end if;
 
-      Ada.Directories.Create_Path (New_Directory => Day_Dir);
+      Ada.Directories.Create_Path (New_Directory => Dir_Root);
 
       if Ada.Directories.Exists (Full_Path) then
          declare
@@ -510,6 +631,7 @@ package body ChronAda.Sinks is
       end;
    end Write_To_Format;
 
+   --  Retencja skanuje WYŁĄCZNIE podkatalog archive/ (nigdy aktywnych plików).
    procedure Run_Retention
      (Self : in File_Sink;
       Dir  : in String;
@@ -537,40 +659,16 @@ package body ChronAda.Sinks is
                if Ada.Directories.Kind (Item) = Ada.Directories.Directory then
                   Run_Retention (Self, Full, Now);
                elsif Ada.Directories.Kind (Item) = Ada.Directories.Ordinary_File then
-                  declare
-                     Ext    : constant String := Ada.Directories.Extension (Full);
-                     Is_Log : constant Boolean :=
-                       Simple'Length >= 6
-                       and then Simple (Simple'First .. Simple'First + 5) = "chron-"
-                       and then (Ext = "log" or else Ext = "jsonl" or else Ext = "logfmt");
-                  begin
-                     if Is_Log then
-                        declare
-                           Is_Active : Boolean := False;
-                        begin
-                           for Fmt in File_Format_Type loop
-                              for Bucket in Level_Bucket_Type loop
-                                 if Self.Slots (Fmt, Bucket).Opened
-                                   and then To_String (Self.Slots (Fmt, Bucket).File_Path) = Full
-                                 then
-                                    Is_Active := True;
-                                 end if;
-                              end loop;
-                           end loop;
-
-                           if not Is_Active then
-                              begin
-                                 if Now - Ada.Directories.Modification_Time (Item) > Max_Age then
-                                    Ada.Directories.Delete_File (Full);
-                                 end if;
-                              exception
-                                 when others =>
-                                    null;
-                              end;
-                           end if;
-                        end;
-                     end if;
-                  end;
+                  if Is_Log_Extension (Ada.Directories.Extension (Full)) then
+                     begin
+                        if Now - Ada.Directories.Modification_Time (Item) > Max_Age then
+                           Ada.Directories.Delete_File (Full);
+                        end if;
+                     exception
+                        when others =>
+                           null;
+                     end;
+                  end if;
                end if;
             end if;
          end;
@@ -714,7 +812,6 @@ package body ChronAda.Sinks is
       Self.Log_Dir      := To_Unbounded_String (Log_Dir);
       Self.Primary_Path := Null_Unbounded_String;
       Self.Active_Date  := Stamp_Text (1 .. 10);
-      Self.Session_Tag  := Build_Session_Tag (Stamp_Text);
 
       if Log_Dir'Length = 0 then
          Self.Session_Active := False;
@@ -722,7 +819,12 @@ package body ChronAda.Sinks is
       end if;
 
       Self.Session_Active := True;
-      Run_Retention (Self, Log_Dir, Stamp);
+
+      if Self.Options.On_Start = On_Start_New_File then
+         Archive_Active_Logs (Self, Stamp);
+      end if;
+
+      Run_Retention (Self, Ada.Directories.Compose (Log_Dir, "archive"), Stamp);
 
       if not Self.Options.Split_By_Level then
          for Fmt in File_Format_Type loop
@@ -765,10 +867,14 @@ package body ChronAda.Sinks is
      (Self : in out File_Sink;
       Rec  : in     ChronAda.Records.Log_Record)
    is
-      Rec_Stamp  : constant String :=
+      Rec_Stamp   : constant String            :=
         ChronAda.Formatters.Format_Timestamp (Rec.Timestamp, Include_Fraction => False);
-      Rec_Date   : constant String := Rec_Stamp (1 .. 10);
-      Bucket     : constant Level_Bucket_Type := Bucket_For (Rec.Level, Self.Options.Split_By_Level);
+      Rec_Date    : constant String            := Rec_Stamp (1 .. 10);
+      Bucket      : constant Level_Bucket_Type := Bucket_For (Rec.Level, Self.Options.Split_By_Level);
+      Mirror_Err  : constant Boolean           :=
+        Self.Options.Mirror_Errors
+        and then not Self.Options.Split_By_Level
+        and then Rec.Level >= Level_Error;
    begin
       if not Self.Session_Active or else Length (Self.Log_Dir) = 0 then
          return;
@@ -776,22 +882,43 @@ package body ChronAda.Sinks is
 
       if Self.Options.Rotate_Daily and then Rec_Date /= Self.Active_Date then
          Close_All_Slots (Self, Rec.Timestamp);
+         Archive_Active_Logs (Self, Rec.Timestamp);
          Self.Active_Date  := Rec_Date;
-         Self.Session_Tag  := Build_Session_Tag (Rec_Stamp);
          Self.Primary_Path := Null_Unbounded_String;
-         Run_Retention (Self, To_String (Self.Log_Dir), Rec.Timestamp);
+         Run_Retention (Self, Ada.Directories.Compose (To_String (Self.Log_Dir), "archive"), Rec.Timestamp);
       end if;
 
       if Self.Options.Formats (Format_Plain) then
-         Write_To_Format (Self, Format_Plain, Bucket, Rec.Timestamp, Self.Plain_Fmt.Format (Rec));
+         declare
+            Line : constant String := Self.Plain_Fmt.Format (Rec);
+         begin
+            Write_To_Format (Self, Format_Plain, Bucket, Rec.Timestamp, Line);
+            if Mirror_Err then
+               Write_To_Format (Self, Format_Plain, Bucket_Error, Rec.Timestamp, Line);
+            end if;
+         end;
       end if;
 
       if Self.Options.Formats (Format_Json) then
-         Write_To_Format (Self, Format_Json, Bucket, Rec.Timestamp, Self.Json_Fmt.Format (Rec));
+         declare
+            Line : constant String := Self.Json_Fmt.Format (Rec);
+         begin
+            Write_To_Format (Self, Format_Json, Bucket, Rec.Timestamp, Line);
+            if Mirror_Err then
+               Write_To_Format (Self, Format_Json, Bucket_Error, Rec.Timestamp, Line);
+            end if;
+         end;
       end if;
 
       if Self.Options.Formats (Format_Logfmt) then
-         Write_To_Format (Self, Format_Logfmt, Bucket, Rec.Timestamp, Self.Logfmt_Fmt.Format (Rec));
+         declare
+            Line : constant String := Self.Logfmt_Fmt.Format (Rec);
+         begin
+            Write_To_Format (Self, Format_Logfmt, Bucket, Rec.Timestamp, Line);
+            if Mirror_Err then
+               Write_To_Format (Self, Format_Logfmt, Bucket_Error, Rec.Timestamp, Line);
+            end if;
+         end;
       end if;
    end Write;
 
