@@ -40,3 +40,12 @@ auto_mask_keys = true
 max_message_length = 4096
 #  Dodatkowe wlasne klucze dopisywane do domyslnej listy:
 sensitive_keys = []
+
+[throttling]
+#  Twardy limit wiadomosci na okno czasu (0 = wylaczony).
+max_per_window = 0
+window_ms = 1000
+#  Okno deduplikacji identycznych wiadomosci w ms (0 = wylaczone).
+dedup_window_ms = 0
+#  Opcjonalna kolejka asynchroniczna + watek roboczy.
+async_mode = false

@@ -1,14 +1,13 @@
 #  =============================================================================
-#  PROJECT:          @PROJECT@
-#  AUTHOR:           @AUTHOR@
-#  EMAIL:            @EMAIL@
-#  GITHUB:           @GITHUB@
+#  PROJECT:          chron_ada
+#  AUTHOR:           PyCoder Gabryl
+#  EMAIL:            pycoder.gabryl@gmail.com
+#  GITHUB:           https://github.com/PyCoder-Gabryl
 #  LICENSE:          Apache License 2.0
 #  -----------------------------------------------------------------------------
-#  DESCRIPTION:      Reguły ignorowania plików kompilatora, Alire i IDE dla @PROJECT@.
+#  DESCRIPTION:      Reguły ignorowania plików kompilatora, Alire, logów i IDE.
 #  -----------------------------------------------------------------------------
 #  PATH:             .gitignore
-#  CREATED:          @DATE@
 #  =============================================================================
 
 #  Artefakty kompilatora GNAT i konsolidatora
@@ -30,9 +29,11 @@ lib/
 build/
 dist/
 
-#  Obiekty i binaria uprzęży testowej AUnit
+#  Uprząż testowa AUnit i programy przykładowe
 tests/obj/
 tests/bin/
+examples/obj/
+examples/bin/
 
 #  Narzędzia jakości kodu, pokrycie GNATcov i metryki
 *.trace
@@ -52,11 +53,16 @@ alr.lock
 config/
 *_install_manifest.xml
 
-#  Zrzuty kontekstu dump-txt/ i pliki dziennika
+#  Zrzuty kontekstu, logi sesyjne i znaczniki .session_lock
 dump-txt/
 context.txt
 /logs/
+/logs_sim/
+/logs_demo*/
 *.log
+*.jsonl
+*.logfmt
+.session_lock
 *.stdout
 *.stderr
 *.npp
@@ -95,15 +101,9 @@ Thumbs.db
 Desktop.ini
 $RECYCLE.BIN/
 
-# Artefakty budowania bibliotek lokalnych w vendor/ (sam kod jest śledzony)
+#  Artefakty budowania bibliotek lokalnych w vendor/ (sam kod jest śledzony)
 vendor/*/obj/
 vendor/*/lib/
 vendor/*/bin/
 vendor/*/alire/
 vendor/*/config/
-
-#  Zachowane reguły z poprzedniego .gitignore
-examples/obj/
-examples/bin/
-.idea/
-.vscode/

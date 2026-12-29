@@ -40,6 +40,12 @@ package ChronAda.IO is
 
    function Previous_Crash_Details return String;
 
+   procedure Set_Async_Mode (Enabled : in Boolean);
+
+   function Is_Async_Mode return Boolean;
+
+   function Async_Queue_Depth return Natural;
+
    procedure Set_Mode (Mode : in Mode_Type);
 
    function Get_Mode return Mode_Type;

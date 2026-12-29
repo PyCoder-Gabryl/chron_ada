@@ -91,6 +91,26 @@ package ChronAda is
 
    procedure Add_Sensitive_Key (Key : in String);
 
+   procedure Set_Rate_Limit
+     (Max_Per_Window    : in Natural;
+      Window_Ms         : in Positive   := 1_000;
+      Bypass_From_Level : in Level_Type := Level_Critical);
+
+   procedure Set_Dedup_Window (Window_Ms : in Natural);
+
+   procedure Reset_Limiter;
+
+   function Dropped_By_Limiter return Natural
+     with Volatile_Function;
+
+   procedure Set_Async_Mode (Enabled : in Boolean);
+
+   function Is_Async_Mode return Boolean
+     with Volatile_Function;
+
+   function Async_Queue_Depth return Natural
+     with Volatile_Function;
+
    --  Ładuje konfigurację TOML (w razie błędu stosuje bezpieczny fallback).
    procedure Load_Config (Path : in String)
      with SPARK_Mode => Off;

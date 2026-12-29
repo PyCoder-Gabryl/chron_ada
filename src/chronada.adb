@@ -14,6 +14,7 @@
 
 with ChronAda.Config;
 with ChronAda.Hierarchy;
+with ChronAda.Limiter;
 with ChronAda.Safety;
 with ChronAda.IO;
 
@@ -179,6 +180,51 @@ package body ChronAda is
    begin
       ChronAda.Safety.Add_Sensitive_Key (Key);
    end Add_Sensitive_Key;
+
+   procedure Set_Rate_Limit
+     (Max_Per_Window    : in Natural;
+      Window_Ms         : in Positive   := 1_000;
+      Bypass_From_Level : in Level_Type := Level_Critical)
+   is
+      Opts : ChronAda.Limiter.Limiter_Options := ChronAda.Limiter.Get_Options;
+   begin
+      Opts.Max_Per_Window    := Max_Per_Window;
+      Opts.Window_Ms         := Window_Ms;
+      Opts.Bypass_From_Level := Bypass_From_Level;
+      ChronAda.Limiter.Configure (Opts);
+   end Set_Rate_Limit;
+
+   procedure Set_Dedup_Window (Window_Ms : in Natural) is
+      Opts : ChronAda.Limiter.Limiter_Options := ChronAda.Limiter.Get_Options;
+   begin
+      Opts.Dedup_Window_Ms := Window_Ms;
+      ChronAda.Limiter.Configure (Opts);
+   end Set_Dedup_Window;
+
+   procedure Reset_Limiter is
+   begin
+      ChronAda.Limiter.Reset;
+   end Reset_Limiter;
+
+   function Dropped_By_Limiter return Natural is
+   begin
+      return ChronAda.Limiter.Total_Dropped;
+   end Dropped_By_Limiter;
+
+   procedure Set_Async_Mode (Enabled : in Boolean) is
+   begin
+      ChronAda.IO.Set_Async_Mode (Enabled);
+   end Set_Async_Mode;
+
+   function Is_Async_Mode return Boolean is
+   begin
+      return ChronAda.IO.Is_Async_Mode;
+   end Is_Async_Mode;
+
+   function Async_Queue_Depth return Natural is
+   begin
+      return ChronAda.IO.Async_Queue_Depth;
+   end Async_Queue_Depth;
 
    procedure Load_Config (Path : in String) is
    begin

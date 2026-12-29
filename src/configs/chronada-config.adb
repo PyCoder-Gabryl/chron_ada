@@ -16,6 +16,7 @@ with Ada.Text_IO;
 with ChronAda.Config.Defaults;
 with ChronAda.Hierarchy;
 with ChronAda.IO;
+with ChronAda.Limiter;
 with ChronAda.Safety;
 with ChronAda.Sinks;
 with TOML;
@@ -466,6 +467,50 @@ package body ChronAda.Config is
                      end loop;
                   end;
                end if;
+            end;
+         end if;
+
+         --  4c. Throttling i tryb asynchroniczny ([throttling]).
+         ChronAda.Limiter.Reset;
+         if Root.Has ("throttling") and then Root.Get ("throttling").Kind = TOML.TOML_Table then
+            declare
+               T_Tbl    : constant TOML.TOML_Value     := Root.Get ("throttling");
+               Opts     : ChronAda.Limiter.Limiter_Options;
+               Async_On : Boolean                      := False;
+            begin
+               if T_Tbl.Has ("max_per_window") and then T_Tbl.Get ("max_per_window").Kind = TOML.TOML_Integer then
+                  declare
+                     Raw : constant TOML.Any_Integer := T_Tbl.Get ("max_per_window").As_Integer;
+                  begin
+                     if Raw >= 0 and then Raw <= TOML.Any_Integer (Natural'Last) then
+                        Opts.Max_Per_Window := Natural (Raw);
+                     end if;
+                  end;
+               end if;
+
+               if T_Tbl.Has ("window_ms") and then T_Tbl.Get ("window_ms").Kind = TOML.TOML_Integer then
+                  declare
+                     Raw : constant TOML.Any_Integer := T_Tbl.Get ("window_ms").As_Integer;
+                  begin
+                     if Raw >= 1 and then Raw <= TOML.Any_Integer (Positive'Last) then
+                        Opts.Window_Ms := Positive (Raw);
+                     end if;
+                  end;
+               end if;
+
+               if T_Tbl.Has ("dedup_window_ms") and then T_Tbl.Get ("dedup_window_ms").Kind = TOML.TOML_Integer then
+                  declare
+                     Raw : constant TOML.Any_Integer := T_Tbl.Get ("dedup_window_ms").As_Integer;
+                  begin
+                     if Raw >= 0 and then Raw <= TOML.Any_Integer (Natural'Last) then
+                        Opts.Dedup_Window_Ms := Natural (Raw);
+                     end if;
+                  end;
+               end if;
+
+               ChronAda.Limiter.Configure (Opts);
+               Read_Bool (T_Tbl, "async_mode", Async_On);
+               ChronAda.IO.Set_Async_Mode (Async_On);
             end;
          end if;
 

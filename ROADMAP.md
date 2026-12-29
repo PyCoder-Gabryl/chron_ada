@@ -353,9 +353,9 @@ Assert (Log.Contains (Error, "connection refused"));
   - [x] `run_id` i maksymalna długość wiadomości
   - [x] Wykrywanie nieczystego zamknięcia poprzedniej sesji
   - [x] Lepsze flushowanie, obsługa `last-chance handlera` i oznaczanie `(crashed)`
-- [ ] **Paczka 7 — Wydajność i limiter**
-  - [ ] Twardy limiter (max N wiadomości / okno czasu) + adaptacyjny throttling z podsumowaniami
-  - [ ] Opcjonalnie: asynchroniczne sinki (kolejka + worker)
+- [x] **Paczka 7 — Wydajność i limiter**
+  - [x] Twardy limiter (max N wiadomości / okno czasu) + adaptacyjny throttling z podsumowaniami
+  - [x] Opcjonalnie: asynchroniczne sinki (kolejka + worker)
 - [ ] **Paczka 8 — Rozszerzenia i wydanie v1.0**
   - [ ] Własne poziomy numeryczne (pełna implementacja)
   - [ ] Statystyki loggera + raporty

@@ -13,6 +13,7 @@
 --  ============================================================================
 
 with Ada.Calendar;
+with Ada.Containers.Doubly_Linked_Lists;
 with Ada.Directories;
 with Ada.Strings.Unbounded;
 with Ada.Containers.Vectors;
@@ -22,6 +23,7 @@ with Ada.Synchronous_Task_Control;
 with Ada.Task_Identification;
 with Ada.Text_IO;
 with ChronAda.Hierarchy;
+with ChronAda.Limiter;
 with ChronAda.Records;
 with ChronAda.Safety;
 
@@ -55,8 +57,14 @@ package body ChronAda.IO is
       function Get_Log_Dir return String;
       function Get_Prev_Crash return Boolean;
       function Get_Prev_Details return String;
+      procedure Set_Opened (Flag : in Boolean);
+      function Is_Opened return Boolean;
+      procedure Set_Async (Enabled : in Boolean);
+      function Get_Async return Boolean;
    private
       Console_Active : Boolean          := True;
+      Session_Opened : Boolean          := False;
+      Async_Enabled  : Boolean          := False;
       Memory_Active  : Boolean          := False;
       Current_Mode   : Mode_Type        := Mode_Dev;
       Run_Id         : Unbounded_String := Null_Unbounded_String;
@@ -82,6 +90,36 @@ package body ChronAda.IO is
    procedure Write_Session_Lock (Log_Dir : in String; Run_Id : in String);
    procedure Remove_Session_Lock (Log_Dir : in String);
    function Read_Session_Lock (Log_Dir : in String) return String;
+
+   Max_Async_Queue : constant Positive := 4_096;
+
+   package Record_Lists is new Ada.Containers.Doubly_Linked_Lists
+     (Element_Type => ChronAda.Records.Log_Record,
+      "="          => ChronAda.Records."=");
+
+   protected Async_Queue is
+      procedure Start_Accepting;
+      procedure Enqueue
+        (Rec      : in  ChronAda.Records.Log_Record;
+         Accepted : out Boolean);
+      entry Dequeue
+        (Rec      : out ChronAda.Records.Log_Record;
+         Stop_Now : out Boolean);
+      entry Wait_Empty;
+      procedure Request_Stop;
+      function Depth return Natural;
+   private
+      Items    : Record_Lists.List;
+      Stopping : Boolean := False;
+   end Async_Queue;
+
+   task type Log_Worker_Type;
+   type Log_Worker_Access is access Log_Worker_Type;
+
+   Worker_Task : Log_Worker_Access := null;
+
+   procedure Emit_Limiter_Summary (Dropped : in Natural);
+   procedure Stop_Async_Worker;
 
    Access_Lock   : Ada.Synchronous_Task_Control.Suspension_Object;
    Session_Guard : Session_Guard_Type;
@@ -159,6 +197,26 @@ package body ChronAda.IO is
       begin
          return To_String (Prev_Details);
       end Get_Prev_Details;
+
+      procedure Set_Opened (Flag : in Boolean) is
+      begin
+         Session_Opened := Flag;
+      end Set_Opened;
+
+      function Is_Opened return Boolean is
+      begin
+         return Session_Opened;
+      end Is_Opened;
+
+      procedure Set_Async (Enabled : in Boolean) is
+      begin
+         Async_Enabled := Enabled;
+      end Set_Async;
+
+      function Get_Async return Boolean is
+      begin
+         return Async_Enabled;
+      end Get_Async;
 
    end Runtime_State;
 
@@ -291,7 +349,9 @@ package body ChronAda.IO is
    is
       Now        : constant Ada.Calendar.Time := Ada.Calendar.Clock;
       New_Run_Id : constant String            := ChronAda.Safety.Generate_Run_Id (Now);
-      Prev_Info  : constant String            := Read_Session_Lock (Log_Dir);
+      Already_Up : constant Boolean           := Runtime_State.Is_Opened;
+      Prev_Info  : constant String            :=
+        (if Already_Up then "" else Read_Session_Lock (Log_Dir));
       Crashed    : constant Boolean           := Prev_Info'Length > 0;
    begin
       declare
@@ -307,6 +367,7 @@ package body ChronAda.IO is
             Log_Dir => Log_Dir,
             Crashed => Crashed,
             Details => Prev_Info);
+         Runtime_State.Set_Opened (True);
          Default_Console.Set_Colors (Use_Colors);
          Default_File.Set_Run_Id (New_Run_Id);
          Default_File.Open (Log_Dir => Log_Dir, Stamp => Now);
@@ -319,40 +380,65 @@ package body ChronAda.IO is
    end Open_Session;
 
    procedure Close_Session is
-      Lock_Guard : Lock_Guard_Type;
-      pragma Unreferenced (Lock_Guard);
+      Dropped : Natural := 0;
    begin
-      Default_File.Close;
-      Remove_Session_Lock (Runtime_State.Get_Log_Dir);
-      for Sink of Extra_Sinks loop
-         if Sink /= null then
-            begin
-               Sink.Flush;
-            exception
-               when others =>
-                  null;
-            end;
-         end if;
-      end loop;
+      ChronAda.Limiter.Drain_Pending_Dropped (Dropped);
+      if Dropped > 0 then
+         Emit_Limiter_Summary (Dropped);
+      end if;
+
+      Stop_Async_Worker;
+
+      declare
+         Lock_Guard : Lock_Guard_Type;
+         pragma Unreferenced (Lock_Guard);
+      begin
+         Runtime_State.Set_Opened (False);
+         Default_File.Close;
+         Remove_Session_Lock (Runtime_State.Get_Log_Dir);
+         for Sink of Extra_Sinks loop
+            if Sink /= null then
+               begin
+                  Sink.Flush;
+               exception
+                  when others =>
+                     null;
+               end;
+            end if;
+         end loop;
+      end;
    end Close_Session;
 
    procedure Flush is
-      Lock_Guard : Lock_Guard_Type;
-      pragma Unreferenced (Lock_Guard);
+      Dropped : Natural := 0;
    begin
-      Default_Console.Flush;
-      Default_File.Flush;
-      Default_Memory.Flush;
-      for Sink of Extra_Sinks loop
-         if Sink /= null then
-            begin
-               Sink.Flush;
-            exception
-               when others =>
-                  null;
-            end;
-         end if;
-      end loop;
+      ChronAda.Limiter.Drain_Pending_Dropped (Dropped);
+      if Dropped > 0 then
+         Emit_Limiter_Summary (Dropped);
+      end if;
+
+      if Runtime_State.Get_Async then
+         Async_Queue.Wait_Empty;
+      end if;
+
+      declare
+         Lock_Guard : Lock_Guard_Type;
+         pragma Unreferenced (Lock_Guard);
+      begin
+         Default_Console.Flush;
+         Default_File.Flush;
+         Default_Memory.Flush;
+         for Sink of Extra_Sinks loop
+            if Sink /= null then
+               begin
+                  Sink.Flush;
+               exception
+                  when others =>
+                     null;
+               end;
+            end if;
+         end loop;
+      end;
    end Flush;
 
    procedure Crash_Shutdown (Reason : in String := "") is
@@ -382,6 +468,109 @@ package body ChronAda.IO is
    begin
       return Runtime_State.Get_Prev_Crash;
    end Had_Previous_Crash;
+
+   protected body Async_Queue is
+
+      procedure Start_Accepting is
+      begin
+         Stopping := False;
+      end Start_Accepting;
+
+      procedure Enqueue
+        (Rec      : in  ChronAda.Records.Log_Record;
+         Accepted : out Boolean) is
+      begin
+         if Natural (Items.Length) >= Max_Async_Queue then
+            Accepted := False;
+         else
+            Items.Append (Rec);
+            Accepted := True;
+         end if;
+      end Enqueue;
+
+      entry Dequeue
+        (Rec      : out ChronAda.Records.Log_Record;
+         Stop_Now : out Boolean)
+        when not Items.Is_Empty or else Stopping is
+      begin
+         if not Items.Is_Empty then
+            Rec      := Items.First_Element;
+            Items.Delete_First;
+            Stop_Now := False;
+         else
+            Stop_Now := True;
+         end if;
+      end Dequeue;
+
+      entry Wait_Empty when Items.Is_Empty is
+      begin
+         null;
+      end Wait_Empty;
+
+      procedure Request_Stop is
+      begin
+         Stopping := True;
+      end Request_Stop;
+
+      function Depth return Natural is
+      begin
+         return Natural (Items.Length);
+      end Depth;
+
+   end Async_Queue;
+
+   task body Log_Worker_Type is
+      Rec      : ChronAda.Records.Log_Record;
+      Stop_Now : Boolean := False;
+   begin
+      loop
+         Async_Queue.Dequeue (Rec, Stop_Now);
+         exit when Stop_Now;
+         Dispatch_Record (Rec);
+      end loop;
+   end Log_Worker_Type;
+
+   procedure Emit_Limiter_Summary (Dropped : in Natural) is
+      Img : constant String := Natural'Image (Dropped);
+   begin
+      Write_System_Note
+        ("Rate limiter/throttling suppressed" & Img & " message(s)");
+   end Emit_Limiter_Summary;
+
+   procedure Stop_Async_Worker is
+   begin
+      if Runtime_State.Get_Async then
+         Runtime_State.Set_Async (False);
+         Async_Queue.Request_Stop;
+         if Worker_Task /= null then
+            while not Worker_Task'Terminated loop
+               delay 0.001;
+            end loop;
+            Worker_Task := null;
+         end if;
+      end if;
+   end Stop_Async_Worker;
+
+   procedure Set_Async_Mode (Enabled : in Boolean) is
+   begin
+      if Enabled and then not Runtime_State.Get_Async then
+         Async_Queue.Start_Accepting;
+         Worker_Task := new Log_Worker_Type;
+         Runtime_State.Set_Async (True);
+      elsif not Enabled and then Runtime_State.Get_Async then
+         Stop_Async_Worker;
+      end if;
+   end Set_Async_Mode;
+
+   function Is_Async_Mode return Boolean is
+   begin
+      return Runtime_State.Get_Async;
+   end Is_Async_Mode;
+
+   function Async_Queue_Depth return Natural is
+   begin
+      return Async_Queue.Depth;
+   end Async_Queue_Depth;
 
    function Previous_Crash_Details return String is
    begin
@@ -650,6 +839,24 @@ package body ChronAda.IO is
       end if;
 
       declare
+         Now      : constant Ada.Calendar.Time         := Ada.Calendar.Clock;
+         Decision : constant ChronAda.Limiter.Allow_Decision :=
+           ChronAda.Limiter.Allow
+             (Logger_Name => Clean_Name,
+              Level       => Level,
+              Message     => Message,
+              Now         => Now);
+      begin
+         if Decision.Summary_Count > 0 then
+            Emit_Limiter_Summary (Decision.Summary_Count);
+         end if;
+
+         if not Decision.Allowed then
+            return;
+         end if;
+      end;
+
+      declare
          Use_Verbose : constant Boolean :=
            ChronAda.Hierarchy.Effective_Verbose (Name => Clean_Name, Call_Verbose => Verbose);
          Safe_Msg    : constant String :=
@@ -668,7 +875,18 @@ package body ChronAda.IO is
               Task_Name   => (if Use_Verbose then Current_Task_Image else ""),
               Source      => (if Use_Verbose then Source else ""));
       begin
-         Dispatch_Record (Rec);
+         if Runtime_State.Get_Async then
+            declare
+               Accepted : Boolean := False;
+            begin
+               Async_Queue.Enqueue (Rec, Accepted);
+               if not Accepted then
+                  Dispatch_Record (Rec);
+               end if;
+            end;
+         else
+            Dispatch_Record (Rec);
+         end if;
       end;
    end Write_Entry;
 

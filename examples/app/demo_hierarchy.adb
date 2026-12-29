@@ -34,7 +34,7 @@ package body Demo_Hierarchy is
       Log.Info
         ("Podsumowanie Memory_Sink",
          [Log.KV ("count", Natural'Image (Log.Count)),
-          Log.KV ("secret_leaked", Boolean'Image (Log.Contains ("sekretny-token")))]);
+          Log.KV ("is_exposed", Boolean'Image (Log.Contains ("sekretny-token")))]);
    end Run;
 
 end Demo_Hierarchy;
