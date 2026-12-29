@@ -5,7 +5,7 @@
 <p>
   <img src="https://img.shields.io/badge/Ada-2022-blue?logo=ada" alt="Ada 2022" />
   <img src="https://img.shields.io/badge/SPARK-L1%20proved-brightgreen" alt="SPARK L1" />
-  <img src="https://img.shields.io/badge/AUnit-28%2F28%20passing-success" alt="AUnit" />
+  <img src="https://img.shields.io/badge/AUnit-31%2F31%20passing-success" alt="AUnit" />
   <img src="https://img.shields.io/badge/version-0.1.0-informational" alt="Version" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-lightgrey" alt="License" />
 </p>
@@ -14,6 +14,8 @@
 
 Modułowa, wielowątkowo bezpieczna biblioteka logowania dla języka **Ada 2022** ze wsparciem **SPARK** (weryfikacja rdzenia poziomów `ChronAda.Levels`), konfiguracją **TOML** (`ada_toml`), testami **AUnit** oraz obsługą formatów **plain**, **JSON Lines (`.jsonl`)** i **logfmt**.
 
+> **English version:** [README-en.md](README-en.md)
+>
 > **Status projektu:** wersja robocza `0.1.0` (przed przeglądem dokumentacji i pakietyzacją `1.0.0`).
 
 ---
@@ -63,7 +65,7 @@ Modułowa, wielowątkowo bezpieczna biblioteka logowania dla języka **Ada 2022*
 ```bash
 make check         # diagnostyka składni (-gnatc) i stylu (-gnaty, -gnatwe)
 make build         # kompilacja biblioteki (debug)
-make test-aunit    # uruchomienie 28 testów jednostkowych AUnit
+make test-aunit    # uruchomienie 31 testów jednostkowych AUnit
 make prove-l1      # analiza przepływu danych SPARK L1 (ChronAda.Levels)
 make run-example   # kompilacja i uruchomienie modułowego examples/basic_demo.adb
 make verify        # pełna bramka jakości przed scaleniem
@@ -345,6 +347,29 @@ Log.Set_Async_Mode (False);
 
 ---
 
+## Spany czasu trwania (RAII `ChronAda.Spans`)
+
+`ChronAda.Spans.Span_Type` wykorzystuje `Limited_Controlled` i zegar monotoniczny `Ada.Real_Time`. Automatycznie zapisuje pole `duration_ms` przy wyjściu z bloku — **również wtedy, gdy w środku poleci wyjątek**:
+
+```ada
+with ChronAda.Spans;
+with Log;
+
+declare
+   S : ChronAda.Spans.Span_Type :=
+     ChronAda.Spans.Start_Span
+       (Logger    => Log.Get ("App.Database"),
+        Name      => "query.users",
+        Level     => Log.Level_Debug,
+        Log_Start => True);
+begin
+   delay 0.015;
+   ChronAda.Spans.Finish (S, [Log.KV ("rows", "12")]);
+end;
+```
+
+---
+
 ## Rozszerzenia: `Request_ID`, hooki i statystyki
 
 ```ada
@@ -411,7 +436,7 @@ ORDER BY cnt DESC;
 | `src/driver/` | Formattery (`Plain`, `Json`, `Logfmt`), sinki, dyspozytor I/O i archiwizator `.tgz` |
 | `data/configs/` | Pragmy kompilatora `.adc` oraz szablony `templates/{dev,test,prod,simulation_prod}.toml` |
 | `examples/` | Launcher `basic_demo.adb` oraz modułowe przykłady w `examples/app/demo_*.{ads,adb}` |
-| `tests/` | Uprząż testowa AUnit (28 testów w 8 zestawach) |
+| `tests/` | Uprząż testowa AUnit (31 testów w 9 zestawach) |
 
 ---
 
