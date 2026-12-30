@@ -340,6 +340,13 @@ package body ChronAda is
       ChronAda.Config.Load_File (Path => Path, Ok => Ok);
    end Load_Config;
 
+   procedure Reload_Config_If_Changed
+     (Reloaded : out Boolean;
+      Ok       : out Boolean) is
+   begin
+      ChronAda.Config.Reload_If_Changed (Reloaded => Reloaded, Ok => Ok);
+   end Reload_Config_If_Changed;
+
    procedure Set_Mode (Mode : in Mode_Type) is
    begin
       ChronAda.IO.Set_Mode (Mode => Mode);

@@ -6,7 +6,8 @@
 --  DESCRIPTION:      Loader konfiguracji TOML dla biblioteki ChronAda oparty
 --                    o bibliotekę ada_toml. Działa w trybie fail-safe: w razie
 --                    braku lub uszkodzenia pliku bezpiecznie ładuje ustawienia
---                    domyślne z ChronAda.Config.Defaults.
+--                    domyślne z ChronAda.Config.Defaults. Obsługuje także
+--                    hot-reload bez restartu (Modification_Time / File_Size).
 --  ============================================================================
 --  PATH:             src/configs/chronada-config.ads
 --  CREATED:          2026-12-29
@@ -21,38 +22,43 @@ package ChronAda.Config is
    --  FUNKCJE PARSUJĄCE WARTOŚCI TEKSTOWE (CASE-INSENSITIVE)
    --  =========================================================================
 
-   --  Parsuje nazwę poziomu ("TRACE", "DEBUG", "INFO", "WARN", "ERROR",
-   --  "CRITICAL", "FATAL") lub liczbę z zakresu 0 .. 100.
    function Parse_Level
      (Text  : in  String;
       Valid : out Boolean) return Level_Type;
 
-   --  Parsuje nazwę trybu ("dev", "test", "prod", "simulation_prod").
    function Parse_Mode
      (Text  : in  String;
       Valid : out Boolean) return Mode_Type;
 
    --  =========================================================================
-   --  ŁADOWANIE KONFIGURACJI I FALLBACK
+   --  ŁADOWANIE KONFIGURACJI, FALLBACK I HOT-RELOAD
    --  =========================================================================
 
-   --  Stosuje bezpieczne ustawienia domyślne z ChronAda.Config.Defaults.
    procedure Apply_Defaults (Mode : in Mode_Type := Mode_Dev);
 
-   --  Wczytuje konfigurację z pliku TOML. W razie błędu ustawia Ok => False,
-   --  zapisuje komunikat w Error_Message i stosuje bezpieczne ustawienia domyślne.
    procedure Load_File
      (Path          : in  String;
       Ok            : out Boolean;
       Error_Message : out Ada.Strings.Unbounded.Unbounded_String);
 
-   --  Skrócona wersja bez tekstu komunikatu błędu (fail-safe + ostrzeżenie na stderr).
    procedure Load_File
      (Path : in  String;
       Ok   : out Boolean);
 
-   --  Najprostsza wersja fail-safe: w razie problemu wypisuje ostrzeżenie na stderr
-   --  i pozostawia bezpieczną konfigurację domyślną.
    procedure Load_File (Path : in String);
+
+   --  Zwraca ścieżkę ostatnio śledzonego pliku TOML ("" jeśli brak).
+   function Current_Config_Path return String;
+
+   --  Sprawdza, czy śledzony plik TOML zmienił się (Modification_Time lub Size).
+   --  Przy błędzie składni zachowuje poprzednią działającą konfigurację.
+   procedure Reload_If_Changed
+     (Reloaded      : out Boolean;
+      Ok            : out Boolean;
+      Error_Message : out Ada.Strings.Unbounded.Unbounded_String);
+
+   procedure Reload_If_Changed
+     (Reloaded : out Boolean;
+      Ok       : out Boolean);
 
 end ChronAda.Config;

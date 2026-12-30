@@ -8,9 +8,6 @@
 
 ## Wersja `1.0.0` — Domknięcie jakości i wydanie
 
-- [ ] **Hot-reload TOML bez restartu**
-  - [ ] Wykrywanie zmiany `Modification_Time` / `File_Size` pliku konfiguracyjnego (`Reload_Config_If_Changed`)
-  - [ ] Zachowanie poprzedniej działającej konfiguracji przy błędzie składni podczas przeładowania
 - [ ] **Rozszerzenie dowodów SPARK (`prove-l2`)**
   - [ ] Przeniesienie kolejnych czystych funkcji pomocniczych pod `SPARK_Mode (On)`
   - [ ] Przejście `make prove-l2` (dowód braku błędów wykonania AoRTE)

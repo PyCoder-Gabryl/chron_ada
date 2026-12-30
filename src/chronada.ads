@@ -174,6 +174,11 @@ package ChronAda is
       Ok   : out Boolean)
      with SPARK_Mode => Off;
 
+   procedure Reload_Config_If_Changed
+     (Reloaded : out Boolean;
+      Ok       : out Boolean)
+     with SPARK_Mode => Off;
+
    procedure Set_Mode (Mode : in Mode_Type);
 
    function Current_Mode return Mode_Type

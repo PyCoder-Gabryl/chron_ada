@@ -3,13 +3,15 @@
 --  AUTHOR:           PyCoder Gabryl
 --  LICENSE:          Apache License 2.0
 --  ============================================================================
---  DESCRIPTION:      Implementacja loadera TOML (ada_toml) z pełnym wsparciem
---                    dla bezpiecznego fallbacku do ChronAda.Config.Defaults.
+--  DESCRIPTION:      Implementacja loadera TOML (ada_toml) z bezpiecznym
+--                    fallbackiem do ChronAda.Config.Defaults oraz hot-reloadem
+--                    bez restartu aplikacji.
 --  ============================================================================
 --  PATH:             src/configs/chronada-config.adb
 --  CREATED:          2026-12-29
 --  ============================================================================
 
+with Ada.Calendar;
 with Ada.Characters.Handling;
 with Ada.Directories;
 with Ada.Text_IO;
@@ -27,10 +29,31 @@ package body ChronAda.Config is
    pragma SPARK_Mode (Off);
 
    use Ada.Strings.Unbounded;
+   use type Ada.Calendar.Time;
+   use type Ada.Directories.File_Size;
    use type TOML.Any_Integer;
    use type TOML.Any_Value_Kind;
 
+   --  Chroniony stan śledzonego pliku dla bezpiecznego hot-reloadu.
+   protected Watch_State is
+      procedure Save
+        (Path  : in String;
+         Mtime : in Ada.Calendar.Time;
+         Size  : in Ada.Directories.File_Size);
+      function Get_Path return String;
+      function Is_Tracked return Boolean;
+      function Has_Changed
+        (Mtime : in Ada.Calendar.Time;
+         Size  : in Ada.Directories.File_Size) return Boolean;
+   private
+      Tracked_Path : Unbounded_String          := Null_Unbounded_String;
+      Has_Snapshot : Boolean                   := False;
+      Last_Mtime   : Ada.Calendar.Time         := Ada.Calendar.Time_Of (2000, 1, 1, 0.0);
+      Last_Size    : Ada.Directories.File_Size := 0;
+   end Watch_State;
+
    --  Deklaracje zapowiadające procedur pomocniczych wymagane przez -gnatys.
+   procedure Warn_Message (Message : in String);
    procedure Warn_Fallback (Message : in String);
    procedure Apply_Baseline
      (Cfg     : in Defaults.Baseline_Config;
@@ -39,23 +62,79 @@ package body ChronAda.Config is
      (Table  : in     TOML.TOML_Value;
       Key    : in     String;
       Target : in out Boolean);
-   procedure Apply_Branches (Branches_Table : in TOML.TOML_Value);
-   procedure Apply_Focus (Focus_Table : in TOML.TOML_Value);
    procedure Read_File_Section
      (File_Tbl  : in     TOML.TOML_Value;
       Log_Dir   : in out Unbounded_String;
       File_Opts : in out ChronAda.Sinks.File_Options);
+   procedure Apply_Branches (Branches_Table : in TOML.TOML_Value);
+   procedure Apply_Focus (Focus_Table : in TOML.TOML_Value);
+   procedure Apply_Parsed_Root (Root : in TOML.TOML_Value);
+   procedure Snapshot_File (Path : in String);
+
+   --  =========================================================================
+   --  OBIEKT CHRONIONY (STAN HOT-RELOADU)
+   --  =========================================================================
+
+   protected body Watch_State is
+
+      procedure Save
+        (Path  : in String;
+         Mtime : in Ada.Calendar.Time;
+         Size  : in Ada.Directories.File_Size) is
+      begin
+         Tracked_Path := To_Unbounded_String (Path);
+         Last_Mtime   := Mtime;
+         Last_Size    := Size;
+         Has_Snapshot := True;
+      end Save;
+
+      function Get_Path return String is
+      begin
+         return To_String (Tracked_Path);
+      end Get_Path;
+
+      function Is_Tracked return Boolean is
+      begin
+         return Has_Snapshot and then Length (Tracked_Path) > 0;
+      end Is_Tracked;
+
+      function Has_Changed
+        (Mtime : in Ada.Calendar.Time;
+         Size  : in Ada.Directories.File_Size) return Boolean is
+      begin
+         return not Has_Snapshot or else Mtime /= Last_Mtime or else Size /= Last_Size;
+      end Has_Changed;
+
+   end Watch_State;
 
    --  =========================================================================
    --  POMOCNICZE PROCEDURY WEWNĘTRZNE
    --  =========================================================================
 
-   procedure Warn_Fallback (Message : in String) is
+   procedure Warn_Message (Message : in String) is
    begin
       Ada.Text_IO.Put_Line
         (File => Ada.Text_IO.Standard_Error,
-         Item => "[ChronAda] Warning: " & Message & " Falling back to defaults.");
+         Item => "[ChronAda] Warning: " & Message);
+   end Warn_Message;
+
+   procedure Warn_Fallback (Message : in String) is
+   begin
+      Warn_Message (Message & " Falling back to defaults.");
    end Warn_Fallback;
+
+   procedure Snapshot_File (Path : in String) is
+   begin
+      if Path'Length > 0 and then Ada.Directories.Exists (Path) then
+         Watch_State.Save
+           (Path  => Path,
+            Mtime => Ada.Directories.Modification_Time (Path),
+            Size  => Ada.Directories.Size (Path));
+      end if;
+   exception
+      when others =>
+         null;
+   end Snapshot_File;
 
    procedure Apply_Baseline
      (Cfg     : in Defaults.Baseline_Config;
@@ -87,54 +166,6 @@ package body ChronAda.Config is
       end if;
    end Read_Bool;
 
-   procedure Apply_Branches (Branches_Table : in TOML.TOML_Value) is
-   begin
-      if Branches_Table.Kind /= TOML.TOML_Table then
-         return;
-      end if;
-
-      for Key of Branches_Table.Keys loop
-         declare
-            Branch_Name : constant String          := To_String (Key);
-            Entry_Val   : constant TOML.TOML_Value := Branches_Table.Get (Branch_Name);
-         begin
-            if Entry_Val.Kind = TOML.TOML_Table then
-               if Entry_Val.Has ("level") then
-                  declare
-                     Lv_Val : constant TOML.TOML_Value := Entry_Val.Get ("level");
-                     Valid  : Boolean                  := False;
-                     Parsed : Level_Type               := Level_Info;
-                  begin
-                     if Lv_Val.Kind = TOML.TOML_String then
-                        Parsed := Parse_Level (Lv_Val.As_String, Valid);
-                        if Valid then
-                           ChronAda.Hierarchy.Set_Branch_Level (Branch_Name, Parsed);
-                        end if;
-                     elsif Lv_Val.Kind = TOML.TOML_Integer then
-                        if Lv_Val.As_Integer >= 0 and then Lv_Val.As_Integer <= 100 then
-                           ChronAda.Hierarchy.Set_Branch_Level
-                             (Branch_Name, Level_Type (Lv_Val.As_Integer));
-                        end if;
-                     end if;
-                  end;
-               end if;
-
-               if Entry_Val.Has ("verbose") and then Entry_Val.Get ("verbose").Kind = TOML.TOML_Boolean then
-                  ChronAda.IO.Set_Branch_Verbose
-                    (Branch_Name, Entry_Val.Get ("verbose").As_Boolean);
-               end if;
-
-               if Entry_Val.Has ("muted")
-                 and then Entry_Val.Get ("muted").Kind = TOML.TOML_Boolean
-                 and then Entry_Val.Get ("muted").As_Boolean
-               then
-                  ChronAda.IO.Mute_Branch (Branch_Name);
-               end if;
-            end if;
-         end;
-      end loop;
-   end Apply_Branches;
-
    procedure Read_File_Section
      (File_Tbl  : in     TOML.TOML_Value;
       Log_Dir   : in out Unbounded_String;
@@ -146,9 +177,9 @@ package body ChronAda.Config is
 
       if File_Tbl.Has ("formats") and then File_Tbl.Get ("formats").Kind = TOML.TOML_Array then
          declare
-            Arr     : constant TOML.TOML_Value     := File_Tbl.Get ("formats");
-            Parsed  : ChronAda.Sinks.Format_Flags  := [others => False];
-            Any_Set : Boolean                      := False;
+            Arr     : constant TOML.TOML_Value    := File_Tbl.Get ("formats");
+            Parsed  : ChronAda.Sinks.Format_Flags := [others => False];
+            Any_Set : Boolean                     := False;
          begin
             for Idx in 1 .. Arr.Length loop
                declare
@@ -225,6 +256,54 @@ package body ChronAda.Config is
       end if;
    end Read_File_Section;
 
+   procedure Apply_Branches (Branches_Table : in TOML.TOML_Value) is
+   begin
+      if Branches_Table.Kind /= TOML.TOML_Table then
+         return;
+      end if;
+
+      for Key of Branches_Table.Keys loop
+         declare
+            Branch_Name : constant String          := To_String (Key);
+            Entry_Val   : constant TOML.TOML_Value := Branches_Table.Get (Branch_Name);
+         begin
+            if Entry_Val.Kind = TOML.TOML_Table then
+               if Entry_Val.Has ("level") then
+                  declare
+                     Lv_Val : constant TOML.TOML_Value := Entry_Val.Get ("level");
+                     Valid  : Boolean                  := False;
+                     Parsed : Level_Type               := Level_Info;
+                  begin
+                     if Lv_Val.Kind = TOML.TOML_String then
+                        Parsed := Parse_Level (Lv_Val.As_String, Valid);
+                        if Valid then
+                           ChronAda.Hierarchy.Set_Branch_Level (Branch_Name, Parsed);
+                        end if;
+                     elsif Lv_Val.Kind = TOML.TOML_Integer then
+                        if Lv_Val.As_Integer >= 0 and then Lv_Val.As_Integer <= 100 then
+                           ChronAda.Hierarchy.Set_Branch_Level
+                             (Branch_Name, Level_Type (Lv_Val.As_Integer));
+                        end if;
+                     end if;
+                  end;
+               end if;
+
+               if Entry_Val.Has ("verbose") and then Entry_Val.Get ("verbose").Kind = TOML.TOML_Boolean then
+                  ChronAda.IO.Set_Branch_Verbose
+                    (Branch_Name, Entry_Val.Get ("verbose").As_Boolean);
+               end if;
+
+               if Entry_Val.Has ("muted")
+                 and then Entry_Val.Get ("muted").Kind = TOML.TOML_Boolean
+                 and then Entry_Val.Get ("muted").As_Boolean
+               then
+                  ChronAda.IO.Mute_Branch (Branch_Name);
+               end if;
+            end if;
+         end;
+      end loop;
+   end Apply_Branches;
+
    procedure Apply_Focus (Focus_Table : in TOML.TOML_Value) is
       Target         : Unbounded_String;
       Allow_Critical : Boolean := Defaults.Default_Focus_Allow_Critical;
@@ -245,6 +324,179 @@ package body ChronAda.Config is
             Allow_Critical => Allow_Critical);
       end if;
    end Apply_Focus;
+
+   procedure Apply_Parsed_Root (Root : in TOML.TOML_Value) is
+      Cfg     : Defaults.Baseline_Config := Defaults.For_Mode (Defaults.Default_Mode);
+      Log_Dir : Unbounded_String         := To_Unbounded_String (Defaults.Default_Log_Dir);
+   begin
+      if Root.Has ("logger") and then Root.Get ("logger").Kind = TOML.TOML_Table then
+         declare
+            Logger_Tbl : constant TOML.TOML_Value := Root.Get ("logger");
+         begin
+            if Logger_Tbl.Has ("mode") and then Logger_Tbl.Get ("mode").Kind = TOML.TOML_String then
+               declare
+                  Mode_Ok : Boolean   := False;
+                  Parsed  : Mode_Type := Defaults.Default_Mode;
+               begin
+                  Parsed := Parse_Mode (Logger_Tbl.Get ("mode").As_String, Mode_Ok);
+                  if Mode_Ok then
+                     Cfg := Defaults.For_Mode (Parsed);
+                  end if;
+               end;
+            end if;
+
+            if Logger_Tbl.Has ("min_level") then
+               declare
+                  Lv_Val : constant TOML.TOML_Value := Logger_Tbl.Get ("min_level");
+                  Lv_Ok  : Boolean                  := False;
+                  Parsed : Level_Type               := Cfg.Min_Level;
+               begin
+                  if Lv_Val.Kind = TOML.TOML_String then
+                     Parsed := Parse_Level (Lv_Val.As_String, Lv_Ok);
+                     if Lv_Ok then
+                        Cfg.Min_Level := Parsed;
+                     end if;
+                  elsif Lv_Val.Kind = TOML.TOML_Integer then
+                     if Lv_Val.As_Integer >= 0 and then Lv_Val.As_Integer <= 100 then
+                        Cfg.Min_Level := Level_Type (Lv_Val.As_Integer);
+                     end if;
+                  end if;
+               end;
+            end if;
+
+            Read_Bool (Logger_Tbl, "verbose", Cfg.Verbose);
+            Read_Bool (Logger_Tbl, "time_fraction", Cfg.Time_Fraction);
+         end;
+      end if;
+
+      if Root.Has ("console") and then Root.Get ("console").Kind = TOML.TOML_Table then
+         declare
+            Console_Tbl : constant TOML.TOML_Value := Root.Get ("console");
+         begin
+            Read_Bool (Console_Tbl, "enabled", Cfg.Use_Console);
+            Read_Bool (Console_Tbl, "colors", Cfg.Use_Colors);
+         end;
+      end if;
+
+      if Root.Has ("memory") and then Root.Get ("memory").Kind = TOML.TOML_Table then
+         declare
+            Mem_Tbl : constant TOML.TOML_Value := Root.Get ("memory");
+         begin
+            Read_Bool (Mem_Tbl, "enabled", Cfg.Use_Memory);
+            if Mem_Tbl.Has ("max_entries") and then Mem_Tbl.Get ("max_entries").Kind = TOML.TOML_Integer then
+               declare
+                  Raw : constant TOML.Any_Integer := Mem_Tbl.Get ("max_entries").As_Integer;
+               begin
+                  if Raw >= TOML.Any_Integer (Memory_Capacity'First)
+                    and then Raw <= TOML.Any_Integer (Memory_Capacity'Last)
+                  then
+                     Cfg.Memory_Max_Entries := Memory_Capacity (Raw);
+                  end if;
+               end;
+            end if;
+         end;
+      end if;
+
+      if Root.Has ("file") and then Root.Get ("file").Kind = TOML.TOML_Table then
+         Read_File_Section
+           (File_Tbl  => Root.Get ("file"),
+            Log_Dir   => Log_Dir,
+            File_Opts => Cfg.File_Opts);
+      end if;
+
+      ChronAda.Safety.Reset_Sensitive_Keys;
+      ChronAda.Safety.Set_Auto_Mask (True);
+      ChronAda.Safety.Set_Max_Message_Length (ChronAda.Safety.Default_Max_Message_Length);
+
+      if Root.Has ("security") and then Root.Get ("security").Kind = TOML.TOML_Table then
+         declare
+            Sec_Tbl : constant TOML.TOML_Value := Root.Get ("security");
+            Mask_On : Boolean                  := True;
+         begin
+            Read_Bool (Sec_Tbl, "auto_mask_keys", Mask_On);
+            ChronAda.Safety.Set_Auto_Mask (Mask_On);
+
+            if Sec_Tbl.Has ("max_message_length")
+              and then Sec_Tbl.Get ("max_message_length").Kind = TOML.TOML_Integer
+            then
+               declare
+                  Raw : constant TOML.Any_Integer := Sec_Tbl.Get ("max_message_length").As_Integer;
+               begin
+                  if Raw >= 0 and then Raw <= TOML.Any_Integer (Natural'Last) then
+                     ChronAda.Safety.Set_Max_Message_Length (Natural (Raw));
+                  end if;
+               end;
+            end if;
+
+            if Sec_Tbl.Has ("sensitive_keys")
+              and then Sec_Tbl.Get ("sensitive_keys").Kind = TOML.TOML_Array
+            then
+               declare
+                  Arr : constant TOML.TOML_Value := Sec_Tbl.Get ("sensitive_keys");
+               begin
+                  for Idx in 1 .. Arr.Length loop
+                     if Arr.Item (Idx).Kind = TOML.TOML_String then
+                        ChronAda.Safety.Add_Sensitive_Key (Arr.Item (Idx).As_String);
+                     end if;
+                  end loop;
+               end;
+            end if;
+         end;
+      end if;
+
+      ChronAda.Limiter.Reset;
+      if Root.Has ("throttling") and then Root.Get ("throttling").Kind = TOML.TOML_Table then
+         declare
+            T_Tbl    : constant TOML.TOML_Value := Root.Get ("throttling");
+            Opts     : ChronAda.Limiter.Limiter_Options;
+            Async_On : Boolean := False;
+         begin
+            if T_Tbl.Has ("max_per_window") and then T_Tbl.Get ("max_per_window").Kind = TOML.TOML_Integer then
+               declare
+                  Raw : constant TOML.Any_Integer := T_Tbl.Get ("max_per_window").As_Integer;
+               begin
+                  if Raw >= 0 and then Raw <= TOML.Any_Integer (Natural'Last) then
+                     Opts.Max_Per_Window := Natural (Raw);
+                  end if;
+               end;
+            end if;
+
+            if T_Tbl.Has ("window_ms") and then T_Tbl.Get ("window_ms").Kind = TOML.TOML_Integer then
+               declare
+                  Raw : constant TOML.Any_Integer := T_Tbl.Get ("window_ms").As_Integer;
+               begin
+                  if Raw >= 1 and then Raw <= TOML.Any_Integer (Positive'Last) then
+                     Opts.Window_Ms := Positive (Raw);
+                  end if;
+               end;
+            end if;
+
+            if T_Tbl.Has ("dedup_window_ms") and then T_Tbl.Get ("dedup_window_ms").Kind = TOML.TOML_Integer then
+               declare
+                  Raw : constant TOML.Any_Integer := T_Tbl.Get ("dedup_window_ms").As_Integer;
+               begin
+                  if Raw >= 0 and then Raw <= TOML.Any_Integer (Natural'Last) then
+                     Opts.Dedup_Window_Ms := Natural (Raw);
+                  end if;
+               end;
+            end if;
+
+            ChronAda.Limiter.Configure (Opts);
+            Read_Bool (T_Tbl, "async_mode", Async_On);
+            ChronAda.IO.Set_Async_Mode (Async_On);
+         end;
+      end if;
+
+      Apply_Baseline (Cfg => Cfg, Log_Dir => To_String (Log_Dir));
+
+      if Root.Has ("branches") then
+         Apply_Branches (Root.Get ("branches"));
+      end if;
+
+      if Root.Has ("focus") then
+         Apply_Focus (Root.Get ("focus"));
+      end if;
+   end Apply_Parsed_Root;
 
    --  =========================================================================
    --  PUBLICZNE FUNKCJE PARSUJĄCE
@@ -271,8 +523,9 @@ package body ChronAda.Config is
          return Level_Critical;
       else
          declare
-            Custom_Found : Boolean    := False;
-            Custom_Level : constant Level_Type := ChronAda.Extensions.Lookup_Level_By_Name (Text, Custom_Found);
+            Custom_Found : Boolean             := False;
+            Custom_Level : constant Level_Type :=
+              ChronAda.Extensions.Lookup_Level_By_Name (Text, Custom_Found);
          begin
             if Custom_Found then
                return Custom_Level;
@@ -319,7 +572,7 @@ package body ChronAda.Config is
    end Parse_Mode;
 
    --  =========================================================================
-   --  ŁADOWANIE KONFIGURACJI TOML
+   --  ŁADOWANIE KONFIGURACJI TOML I HOT-RELOAD
    --  =========================================================================
 
    procedure Apply_Defaults (Mode : in Mode_Type := Mode_Dev) is
@@ -360,188 +613,9 @@ package body ChronAda.Config is
          return;
       end if;
 
-      declare
-         Root    : constant TOML.TOML_Value := Result.Value;
-         Cfg     : Defaults.Baseline_Config := Defaults.For_Mode (Defaults.Default_Mode);
-         Log_Dir : Unbounded_String         := To_Unbounded_String (Defaults.Default_Log_Dir);
-      begin
-         --  1. Najpierw preset mode (baza), potem jawne nadpisania z kolejnych sekcji.
-         if Root.Has ("logger") and then Root.Get ("logger").Kind = TOML.TOML_Table then
-            declare
-               Logger_Tbl : constant TOML.TOML_Value := Root.Get ("logger");
-            begin
-               if Logger_Tbl.Has ("mode") and then Logger_Tbl.Get ("mode").Kind = TOML.TOML_String then
-                  declare
-                     Mode_Ok : Boolean   := False;
-                     Parsed  : Mode_Type := Defaults.Default_Mode;
-                  begin
-                     Parsed := Parse_Mode (Logger_Tbl.Get ("mode").As_String, Mode_Ok);
-                     if Mode_Ok then
-                        Cfg := Defaults.For_Mode (Parsed);
-                     end if;
-                  end;
-               end if;
-
-               if Logger_Tbl.Has ("min_level") then
-                  declare
-                     Lv_Val : constant TOML.TOML_Value := Logger_Tbl.Get ("min_level");
-                     Lv_Ok  : Boolean                  := False;
-                     Parsed : Level_Type               := Cfg.Min_Level;
-                  begin
-                     if Lv_Val.Kind = TOML.TOML_String then
-                        Parsed := Parse_Level (Lv_Val.As_String, Lv_Ok);
-                        if Lv_Ok then
-                           Cfg.Min_Level := Parsed;
-                        end if;
-                     elsif Lv_Val.Kind = TOML.TOML_Integer then
-                        if Lv_Val.As_Integer >= 0 and then Lv_Val.As_Integer <= 100 then
-                           Cfg.Min_Level := Level_Type (Lv_Val.As_Integer);
-                        end if;
-                     end if;
-                  end;
-               end if;
-
-               Read_Bool (Logger_Tbl, "verbose", Cfg.Verbose);
-               Read_Bool (Logger_Tbl, "time_fraction", Cfg.Time_Fraction);
-            end;
-         end if;
-
-         --  2. Konsola.
-         if Root.Has ("console") and then Root.Get ("console").Kind = TOML.TOML_Table then
-            declare
-               Console_Tbl : constant TOML.TOML_Value := Root.Get ("console");
-            begin
-               Read_Bool (Console_Tbl, "enabled", Cfg.Use_Console);
-               Read_Bool (Console_Tbl, "colors", Cfg.Use_Colors);
-            end;
-         end if;
-
-         --  3. Bufor testowy Memory_Sink.
-         if Root.Has ("memory") and then Root.Get ("memory").Kind = TOML.TOML_Table then
-            declare
-               Mem_Tbl : constant TOML.TOML_Value := Root.Get ("memory");
-            begin
-               Read_Bool (Mem_Tbl, "enabled", Cfg.Use_Memory);
-               if Mem_Tbl.Has ("max_entries") and then Mem_Tbl.Get ("max_entries").Kind = TOML.TOML_Integer then
-                  declare
-                     Raw : constant TOML.Any_Integer := Mem_Tbl.Get ("max_entries").As_Integer;
-                  begin
-                     if Raw >= TOML.Any_Integer (Memory_Capacity'First)
-                       and then Raw <= TOML.Any_Integer (Memory_Capacity'Last)
-                     then
-                        Cfg.Memory_Max_Entries := Memory_Capacity (Raw);
-                     end if;
-                  end;
-               end if;
-            end;
-         end if;
-
-         --  4. Plik sesyjny (wieloformat, split_by_level, on_start, rotacja, retencja).
-         if Root.Has ("file") and then Root.Get ("file").Kind = TOML.TOML_Table then
-            Read_File_Section
-              (File_Tbl  => Root.Get ("file"),
-               Log_Dir   => Log_Dir,
-               File_Opts => Cfg.File_Opts);
-         end if;
-
-         --  4b. Bezpieczeństwo danych ([security]: auto_mask_keys, max_message_length, sensitive_keys).
-         ChronAda.Safety.Reset_Sensitive_Keys;
-         ChronAda.Safety.Set_Auto_Mask (True);
-         ChronAda.Safety.Set_Max_Message_Length (ChronAda.Safety.Default_Max_Message_Length);
-
-         if Root.Has ("security") and then Root.Get ("security").Kind = TOML.TOML_Table then
-            declare
-               Sec_Tbl : constant TOML.TOML_Value := Root.Get ("security");
-               Mask_On : Boolean                  := True;
-            begin
-               Read_Bool (Sec_Tbl, "auto_mask_keys", Mask_On);
-               ChronAda.Safety.Set_Auto_Mask (Mask_On);
-
-               if Sec_Tbl.Has ("max_message_length")
-                 and then Sec_Tbl.Get ("max_message_length").Kind = TOML.TOML_Integer
-               then
-                  declare
-                     Raw : constant TOML.Any_Integer := Sec_Tbl.Get ("max_message_length").As_Integer;
-                  begin
-                     if Raw >= 0 and then Raw <= TOML.Any_Integer (Natural'Last) then
-                        ChronAda.Safety.Set_Max_Message_Length (Natural (Raw));
-                     end if;
-                  end;
-               end if;
-
-               if Sec_Tbl.Has ("sensitive_keys")
-                 and then Sec_Tbl.Get ("sensitive_keys").Kind = TOML.TOML_Array
-               then
-                  declare
-                     Arr : constant TOML.TOML_Value := Sec_Tbl.Get ("sensitive_keys");
-                  begin
-                     for Idx in 1 .. Arr.Length loop
-                        if Arr.Item (Idx).Kind = TOML.TOML_String then
-                           ChronAda.Safety.Add_Sensitive_Key (Arr.Item (Idx).As_String);
-                        end if;
-                     end loop;
-                  end;
-               end if;
-            end;
-         end if;
-
-         --  4c. Throttling i tryb asynchroniczny ([throttling]).
-         ChronAda.Limiter.Reset;
-         if Root.Has ("throttling") and then Root.Get ("throttling").Kind = TOML.TOML_Table then
-            declare
-               T_Tbl    : constant TOML.TOML_Value     := Root.Get ("throttling");
-               Opts     : ChronAda.Limiter.Limiter_Options;
-               Async_On : Boolean                      := False;
-            begin
-               if T_Tbl.Has ("max_per_window") and then T_Tbl.Get ("max_per_window").Kind = TOML.TOML_Integer then
-                  declare
-                     Raw : constant TOML.Any_Integer := T_Tbl.Get ("max_per_window").As_Integer;
-                  begin
-                     if Raw >= 0 and then Raw <= TOML.Any_Integer (Natural'Last) then
-                        Opts.Max_Per_Window := Natural (Raw);
-                     end if;
-                  end;
-               end if;
-
-               if T_Tbl.Has ("window_ms") and then T_Tbl.Get ("window_ms").Kind = TOML.TOML_Integer then
-                  declare
-                     Raw : constant TOML.Any_Integer := T_Tbl.Get ("window_ms").As_Integer;
-                  begin
-                     if Raw >= 1 and then Raw <= TOML.Any_Integer (Positive'Last) then
-                        Opts.Window_Ms := Positive (Raw);
-                     end if;
-                  end;
-               end if;
-
-               if T_Tbl.Has ("dedup_window_ms") and then T_Tbl.Get ("dedup_window_ms").Kind = TOML.TOML_Integer then
-                  declare
-                     Raw : constant TOML.Any_Integer := T_Tbl.Get ("dedup_window_ms").As_Integer;
-                  begin
-                     if Raw >= 0 and then Raw <= TOML.Any_Integer (Natural'Last) then
-                        Opts.Dedup_Window_Ms := Natural (Raw);
-                     end if;
-                  end;
-               end if;
-
-               ChronAda.Limiter.Configure (Opts);
-               Read_Bool (T_Tbl, "async_mode", Async_On);
-               ChronAda.IO.Set_Async_Mode (Async_On);
-            end;
-         end if;
-
-         --  5. Zastosowanie bazy, potem gałęzi i Focus (żeby nie zostały nadpisane).
-         Apply_Baseline (Cfg => Cfg, Log_Dir => To_String (Log_Dir));
-
-         if Root.Has ("branches") then
-            Apply_Branches (Root.Get ("branches"));
-         end if;
-
-         if Root.Has ("focus") then
-            Apply_Focus (Root.Get ("focus"));
-         end if;
-
-         Ok := True;
-      end;
+      Apply_Parsed_Root (Result.Value);
+      Snapshot_File (Path);
+      Ok := True;
    exception
       when others =>
          Error_Message := To_Unbounded_String ("Unexpected error while reading config: " & Path);
@@ -563,5 +637,78 @@ package body ChronAda.Config is
    begin
       Load_File (Path => Path, Ok => Ignored_Ok);
    end Load_File;
+
+   function Current_Config_Path return String is
+   begin
+      return Watch_State.Get_Path;
+   end Current_Config_Path;
+
+   procedure Reload_If_Changed
+     (Reloaded      : out Boolean;
+      Ok            : out Boolean;
+      Error_Message : out Ada.Strings.Unbounded.Unbounded_String)
+   is
+      Path   : constant String := Watch_State.Get_Path;
+      Mtime  : Ada.Calendar.Time;
+      Size   : Ada.Directories.File_Size;
+      Result : TOML.Read_Result;
+   begin
+      Reloaded      := False;
+      Ok            := False;
+      Error_Message := Null_Unbounded_String;
+
+      if not Watch_State.Is_Tracked or else Path'Length = 0 then
+         Error_Message := To_Unbounded_String ("No config file is currently tracked.");
+         return;
+      end if;
+
+      if not Ada.Directories.Exists (Path) then
+         Error_Message := To_Unbounded_String ("Config file disappeared during hot-reload: " & Path);
+         Warn_Message (To_String (Error_Message) & " Keeping active config.");
+         return;
+      end if;
+
+      Mtime := Ada.Directories.Modification_Time (Path);
+      Size  := Ada.Directories.Size (Path);
+
+      if not Watch_State.Has_Changed (Mtime, Size) then
+         Ok := True;
+         return;
+      end if;
+
+      --  Walidacja PRZED podmianą: błąd składni nie psuje działającej konfiguracji.
+      Result := TOML.File_IO.Load_File (Path);
+      if not Result.Success then
+         Error_Message := To_Unbounded_String (TOML.Format_Error (Result));
+         Warn_Message
+           ("Hot-reload failed for " & Path & " (" & To_String (Error_Message)
+            & "). Keeping active config.");
+         return;
+      end if;
+
+      if Result.Value.Kind /= TOML.TOML_Table then
+         Error_Message := To_Unbounded_String ("Root TOML value must be a table.");
+         Warn_Message (To_String (Error_Message) & " Keeping active config.");
+         return;
+      end if;
+
+      Apply_Parsed_Root (Result.Value);
+      Watch_State.Save (Path => Path, Mtime => Mtime, Size => Size);
+      Reloaded := True;
+      Ok       := True;
+   exception
+      when others =>
+         Error_Message := To_Unbounded_String ("Unexpected error during hot-reload: " & Path);
+         Warn_Message (To_String (Error_Message) & " Keeping active config.");
+   end Reload_If_Changed;
+
+   procedure Reload_If_Changed
+     (Reloaded : out Boolean;
+      Ok       : out Boolean)
+   is
+      Ignored : Unbounded_String;
+   begin
+      Reload_If_Changed (Reloaded => Reloaded, Ok => Ok, Error_Message => Ignored);
+   end Reload_If_Changed;
 
 end ChronAda.Config;

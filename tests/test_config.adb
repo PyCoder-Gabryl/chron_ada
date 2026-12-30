@@ -28,6 +28,7 @@ package body Test_Config is
    procedure Test_Parse_Helpers (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Missing_And_Corrupt_Fallback (T : in out AUnit.Test_Cases.Test_Case'Class);
    procedure Test_Templates_And_Overrides (T : in out AUnit.Test_Cases.Test_Case'Class);
+   procedure Test_Hot_Reload_TOML (T : in out AUnit.Test_Cases.Test_Case'Class);
 
    procedure Write_Temp_File (Path : in String; Content : in String) is
       F : Ada.Text_IO.File_Type;
@@ -149,6 +150,51 @@ package body Test_Config is
       Log.Set_Mode (Log.Mode_Test);
    end Test_Templates_And_Overrides;
 
+   procedure Test_Hot_Reload_TOML (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Path     : constant String := "obj/test_hot_reload_chronada.toml";
+      NL       : constant String := [1 => Character'Val (10)];
+      Ok       : Boolean         := False;
+      Reloaded : Boolean         := False;
+   begin
+      Write_Temp_File
+        (Path,
+         "[logger]" & NL
+         & "mode = ""test""" & NL
+         & "min_level = ""INFO""" & NL);
+
+      ChronAda.Config.Load_File (Path, Ok => Ok);
+      Assert (Ok, "Poczatkowe zaladowanie TOML powinno sie powiesc");
+      Assert (ChronAda.Config.Current_Config_Path = Path, "Sciezka powinna byc sledzona");
+      Assert (Log.Current_Level = Log.Level_Info, "Poczatkowy poziom to INFO");
+
+      Log.Reload_Config_If_Changed (Reloaded => Reloaded, Ok => Ok);
+      Assert (Ok and then not Reloaded, "Bez zmiany pliku Reloaded powinno byc False");
+
+      --  Zmiana rozmiaru/tresci pliku uruchamia hot-reload.
+      Write_Temp_File
+        (Path,
+         "[logger]" & NL
+         & "mode = ""test""" & NL
+         & "min_level = ""WARN""" & NL
+         & "# updated for hot-reload" & NL);
+
+      Log.Reload_Config_If_Changed (Reloaded => Reloaded, Ok => Ok);
+      Assert (Ok and then Reloaded, "Po zmianie pliku Reloaded powinno byc True");
+      Assert (Log.Current_Level = Log.Level_Warn, "Po hot-reloadzie poziom powinien byc WARN");
+
+      --  Bledna skladnia nie moze nadpisac dzialajacej konfiguracji.
+      Write_Temp_File (Path, "[logger" & NL & "min_level = ");
+      Log.Reload_Config_If_Changed (Reloaded => Reloaded, Ok => Ok);
+      Assert (not Ok and then not Reloaded, "Bledny TOML powinien zwrocic Ok => False");
+      Assert (Log.Current_Level = Log.Level_Warn,
+              "Poprzednia poprawna konfiguracja (WARN) musi zostac zachowana");
+
+      if Ada.Directories.Exists (Path) then
+         Ada.Directories.Delete_File (Path);
+      end if;
+   end Test_Hot_Reload_TOML;
+
    overriding function Name (T : Test_Case) return AUnit.Message_String is
       pragma Unreferenced (T);
    begin
@@ -161,6 +207,7 @@ package body Test_Config is
       Register_Routine (T, Test_Parse_Helpers'Access, "Parsowanie poziomow i trybow (case-insensitive)");
       Register_Routine (T, Test_Missing_And_Corrupt_Fallback'Access, "Fallback przy braku i uszkodzeniu TOML");
       Register_Routine (T, Test_Templates_And_Overrides'Access, "Wszystkie szablony TOML i nadpisania galezi/focus");
+      Register_Routine (T, Test_Hot_Reload_TOML'Access, "Hot-reload TOML i ochrona przed bledem skladni");
    end Register_Tests;
 
 end Test_Config;
