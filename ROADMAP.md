@@ -44,3 +44,20 @@
   - [ ] Asercja logujaca (`Log.Assert_Log` z wyzwalaniem Flight Recordera)
   - [ ] Statystyki czasow dla `Spans` w `Stats_Report` (`count`, `avg`, `max`)
   - [ ] Opcjonalny sink `systemd-journald` (Linux, poza rdzeniem)
+  - [ ] Czas od startu programu (`uptime_ms`) oraz `app_version` / `hostname` / `PID` w `SESSION START`
+  - [ ] `console.hide_fields` (ukrywanie wybranych pol w konsoli przy zachowaniu pelnego `.jsonl`)
+  - [ ] `Panic_Only_Mode` (awaryjny przelacznik przepuszczajacy tylko `ERROR` + `CRITICAL`)
+  - [ ] Anti-Recursion Guard (ochrona przed petla `Sink`/`Hook` -> `Log.*`)
+  - [ ] Pole wyjatku `Log.Exc (E)` oraz pola warunkowe `KV_If (Warunek, Key, Value)`
+  - [ ] `Log.Todo`, `Log.Separator` (tylko `Mode_Dev`) oraz `Log.Count_Hit` (liczniki do `Stats_Report`)
+  - [ ] `Log.Dump_Config` (podglad zlozonej konfiguracji `Mode` + `TOML` + `ENV`)
+  - [ ] `Mute_Scope` (RAII wyciszenie galezi na czas bloku) oraz lazy `Debug (Builder'Access)`
+  - [ ] `chron-tail`: `--summary`, `--compact`, `--fields`, `-n`, `--json`, `--alert-idle`, `--since`, staly kolor galezi
+  - [ ] `chron-log`: `--stdin` (odczyt z pipe'a) oraz `--init-toml` (generator szablonu)
+  - [ ] Sprzatanie pustych katalogow daty po retencji w `archive/`
+  - [ ] PID w `.session_lock` + `instance_id` w nazwie pliku (bezpieczna praca wielu instancji)
+  - [ ] `HMAC-SHA256` (podpis z kluczem z env) oraz limit max liczby galezi w `Hierarchy` (ochrona DoS)
+  - [ ] `Error_Code`, `Breadcrumbs` (okruszki przed bledem) oraz komunikat `Recovered` po serii bledow
+  - [ ] Auto-detekcja `CI=true` / `GITHUB_ACTIONS` (brak ANSI + `::error::` annotations)
+  - [ ] `startup_buffer` (zbieranie pierwszych logow przed `Load_Config`)
+  - [ ] Skracanie dlugich nazw galezi w konsoli (`A.N.HTTP`) i wyciszanie glob (`"App.Net.*"`)
