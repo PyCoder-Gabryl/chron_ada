@@ -1,0 +1,6 @@
+<!DOCTYPE html>
+<html class=main>
+<link rel=stylesheet href=gnatdoc.css><body class=content><h1>TOML.File_IO</h1><h2>Entities</h2><h3>Subprograms</h3><ul><li><a href=#d7b669baea0d56f0723d652a5b174e55c7a20599cc5e7c405bebdec257b52999>Dump_To_File</a><li><a href=#618ca18ae7e8409c19a59fae61620dfdef4182d11a2befd2b1586bcc58a9a685>Load_File</a></ul><h2>Description</h2><p>Subprograms to load/save TOML files<h4 id=d7b669baea0d56f0723d652a5b174e55c7a20599cc5e7c405bebdec257b52999>Dump_To_File</h4><pre class=ada-code-snippet><code>procedure Dump_To_File
+  (Value : TOML_Value; File : in out Ada.Text_IO.File_Type)
+</code></pre><p>Serialize Value and write the corresponding TOML document to File<h5>Parameters</h5><dl><dt>Value<dd><dt>File<dd></dl><h4 id=618ca18ae7e8409c19a59fae61620dfdef4182d11a2befd2b1586bcc58a9a685>Load_File</h4><pre class=ada-code-snippet><code>function Load_File (Filename : String) return Read_Result
+</code></pre><p>Read Filename and parse its content as a TOML document<h5>Parameters</h5><dl><dt>Filename<dd></dl><h5>Return Value</h5><dl><dd></dl>

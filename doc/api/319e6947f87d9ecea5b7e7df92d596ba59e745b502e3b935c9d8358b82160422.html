@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html class=main>
+<link rel=stylesheet href=gnatdoc.css><body class=content><h1>ChronAda.Levels</h1><h2>Entities</h2><h3>Subtypes</h3><ul><li><a href=#da524314ef31c6930b1812b9a2b370ea2dccd5d3f11ce110a8d800f67f8a442c>Label_String</a></ul><h3>Subprograms</h3><ul><li><a href=#0c3921851ba7722984df3d22d719ea9a6dfcb5e701e67e17b8744be21a793230>Should_Log</a><li><a href=#ffa5db2198b10b7d38ce6446b78e8fb67f0550624b2a740b5db0280abb512cf3>To_Label</a></ul><h2>Description</h2><p>========================================================================= SEKCJA DEFINICJI =========================================================================<h4 id=da524314ef31c6930b1812b9a2b370ea2dccd5d3f11ce110a8d800f67f8a442c>Label_String</h4><pre class=ada-code-snippet><code>subtype Label_String is String (1 .. 7);
+</code></pre><h4 id=0c3921851ba7722984df3d22d719ea9a6dfcb5e701e67e17b8744be21a793230>Should_Log</h4><pre class=ada-code-snippet><code>function Should_Log
+  (Message_Level : in Level_Type;
+   Min_Level     : in Level_Type) return Boolean
+</code></pre><h5>Parameters</h5><dl><dt>Message_Level<dd><dt>Min_Level<dd></dl><h5>Return Value</h5><dl><dd></dl><h4 id=ffa5db2198b10b7d38ce6446b78e8fb67f0550624b2a740b5db0280abb512cf3>To_Label</h4><pre class=ada-code-snippet><code>function To_Label (Level : in Level_Type) return Label_String
+</code></pre><h5>Parameters</h5><dl><dt>Level<dd></dl><h5>Return Value</h5><dl><dd></dl>

@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html class=main>
+<link rel=stylesheet href=gnatdoc.css><body class=content><h1>ChronAda.Hierarchy</h1><h2>Entities</h2><h3>Subprograms</h3><ul><li><a href=#939ac884b8685cb1047c6730af94b1fc2a9089b92483f64446e1ac7ebd9386da>Clear_Branches</a><li><a href=#45f5e4d78f0754ee87843f6d0eac5c1f18a6488d89bb60830377921672eaf1a1>Clear_Focus</a><li><a href=#f5065d7027c9cc21f25500671dc9899078490c858022fb4ceae93bd8189c195f>Effective_Level</a><li><a href=#935ac23f1696e641bfa6980b3d268dc375994eb4064932b44f6d9b0568dba10c>Effective_Verbose</a><li><a href=#faecf31ea4f17b558e92d2e1b072b9efcdde99db3e079fd97c225d873f42881b>Focus_Target</a><li><a href=#b64a236e7087b16b9f5a10dc50cf8e303c7c17739205ef7769f95a306e7d8430>Get_Root_Level</a><li><a href=#7e8bff200e11474b9499218a243d8975126d55ca8606066e52b43a8293ff6f03>Get_Root_Verbose</a><li><a href=#a12290c9efa5838d5cd9cb22a18751cbe735f7985e91ccc69fbeafa5912c1d57>Is_Focused</a><li><a href=#4b16d5cfd01a1c8a9e16942610fef235bdaad89025e7808e07c6c9e080c3e49b>Is_Muted</a><li><a href=#aa95945d89783ca86c6cc7233a71f1e5eb074da2f03dc974710c354140ade552>Mute_Branch</a><li><a href=#0985572829e80d956f1c2dde91d96bd648b39b3a26babe84117802b3644591b6>Normalize_Name</a><li><a href=#701c1a7978dbc3e132017b04c7e49e68632491d217a4ccbc3657086399f15d7b>Parent_Name</a><li><a href=#68e02dc55986ae38fe1d86a7a9273f681596c9085c9e955e793687803cb6012c>Reset_Branch_Level</a><li><a href=#fbc1e60a0c454f6594850bcee15e49f9b49498bf09b70f3f32fb269eb7e9ec74>Reset_Branch_Verbose</a><li><a href=#28e6a2ee3bbc0b0dd7ef1bdba07aff21bf94c5eda6c0faa2a6070b5c7e0f4220>Set_Branch_Level</a><li><a href=#c74e26bc971df8ff0876cfac6e8294b00c6e392e1252442568bef7aec9bbac81>Set_Branch_Verbose</a><li><a href=#41c7e6fc20333a65458d356ace8797a81d316e68611ed3939522c599203d3f4f>Set_Focus</a><li><a href=#cc02d3ef73b359742d305787a24cd491361d2c94df61b78bf4d4f2486b609dde>Set_Root_Level</a><li><a href=#472850e009e14d05ad111a60c5bee7b4f2f5e94a1bb01e7464099e20a164de03>Set_Root_Verbose</a><li><a href=#7c0e8ff176863fc14b5089fc0dd3fd35e2a673448600592699651d7ea4bc1b3a>Should_Emit</a><li><a href=#c8e58bc6074359d3154b81788f7315a76a1818ce128b18929c60b27e1ba640ca>To_Key</a><li><a href=#80e29b9f15b5646c29bd7b023aad62cc768fdfbb5fdff895f8ba2321b58247f5>Unmute_Branch</a></ul><h2>Description</h2><p>========================================================================= FUNKCJE NORMALIZACJI NAZW GAŁĘZI =========================================================================<h4 id=939ac884b8685cb1047c6730af94b1fc2a9089b92483f64446e1ac7ebd9386da>Clear_Branches</h4><pre class=ada-code-snippet><code>procedure Clear_Branches
+</code></pre><h4 id=45f5e4d78f0754ee87843f6d0eac5c1f18a6488d89bb60830377921672eaf1a1>Clear_Focus</h4><pre class=ada-code-snippet><code>procedure Clear_Focus (Was_Active : out Boolean)
+</code></pre><h5>Parameters</h5><dl><dt>Was_Active<dd></dl><h4 id=f5065d7027c9cc21f25500671dc9899078490c858022fb4ceae93bd8189c195f>Effective_Level</h4><pre class=ada-code-snippet><code>function Effective_Level (Name : in String) return Level_Type
+</code></pre><h5>Parameters</h5><dl><dt>Name<dd></dl><h5>Return Value</h5><dl><dd></dl><h4 id=935ac23f1696e641bfa6980b3d268dc375994eb4064932b44f6d9b0568dba10c>Effective_Verbose</h4><pre class=ada-code-snippet><code>function Effective_Verbose
+  (Name         : in String;
+   Call_Verbose : in Boolean := False) return Boolean
+</code></pre><h5>Parameters</h5><dl><dt>Name<dd><dt>Call_Verbose<dd></dl><h5>Return Value</h5><dl><dd></dl><h4 id=faecf31ea4f17b558e92d2e1b072b9efcdde99db3e079fd97c225d873f42881b>Focus_Target</h4><pre class=ada-code-snippet><code>function Focus_Target return String
+</code></pre><h5>Return Value</h5><dl><dd></dl><h4 id=b64a236e7087b16b9f5a10dc50cf8e303c7c17739205ef7769f95a306e7d8430>Get_Root_Level</h4><pre class=ada-code-snippet><code>function Get_Root_Level return Level_Type
+</code></pre><h5>Return Value</h5><dl><dd></dl><h4 id=7e8bff200e11474b9499218a243d8975126d55ca8606066e52b43a8293ff6f03>Get_Root_Verbose</h4><pre class=ada-code-snippet><code>function Get_Root_Verbose return Boolean
+</code></pre><h5>Return Value</h5><dl><dd></dl><h4 id=a12290c9efa5838d5cd9cb22a18751cbe735f7985e91ccc69fbeafa5912c1d57>Is_Focused</h4><pre class=ada-code-snippet><code>function Is_Focused return Boolean
+</code></pre><h5>Return Value</h5><dl><dd></dl><h4 id=4b16d5cfd01a1c8a9e16942610fef235bdaad89025e7808e07c6c9e080c3e49b>Is_Muted</h4><pre class=ada-code-snippet><code>function Is_Muted (Name : in String) return Boolean
+</code></pre><h5>Parameters</h5><dl><dt>Name<dd></dl><h5>Return Value</h5><dl><dd></dl><h4 id=aa95945d89783ca86c6cc7233a71f1e5eb074da2f03dc974710c354140ade552>Mute_Branch</h4><pre class=ada-code-snippet><code>procedure Mute_Branch
+  (Name        : in  String;
+   Newly_Muted : out Boolean)
+</code></pre><h5>Parameters</h5><dl><dt>Name<dd><dt>Newly_Muted<dd></dl><h4 id=0985572829e80d956f1c2dde91d96bd648b39b3a26babe84117802b3644591b6>Normalize_Name</h4><pre class=ada-code-snippet><code>function Normalize_Name (Raw : in String) return String
+</code></pre><h5>Parameters</h5><dl><dt>Raw<dd></dl><h5>Return Value</h5><dl><dd></dl><h4 id=701c1a7978dbc3e132017b04c7e49e68632491d217a4ccbc3657086399f15d7b>Parent_Name</h4><pre class=ada-code-snippet><code>function Parent_Name (Name : in String) return String
+</code></pre><h5>Parameters</h5><dl><dt>Name<dd></dl><h5>Return Value</h5><dl><dd></dl><h4 id=68e02dc55986ae38fe1d86a7a9273f681596c9085c9e955e793687803cb6012c>Reset_Branch_Level</h4><pre class=ada-code-snippet><code>procedure Reset_Branch_Level (Name : in String)
+</code></pre><h5>Parameters</h5><dl><dt>Name<dd></dl><h4 id=fbc1e60a0c454f6594850bcee15e49f9b49498bf09b70f3f32fb269eb7e9ec74>Reset_Branch_Verbose</h4><pre class=ada-code-snippet><code>procedure Reset_Branch_Verbose (Name : in String)
+</code></pre><h5>Parameters</h5><dl><dt>Name<dd></dl><h4 id=28e6a2ee3bbc0b0dd7ef1bdba07aff21bf94c5eda6c0faa2a6070b5c7e0f4220>Set_Branch_Level</h4><pre class=ada-code-snippet><code>procedure Set_Branch_Level
+  (Name  : in String;
+   Level : in Level_Type)
+</code></pre><h5>Parameters</h5><dl><dt>Name<dd><dt>Level<dd></dl><h4 id=c74e26bc971df8ff0876cfac6e8294b00c6e392e1252442568bef7aec9bbac81>Set_Branch_Verbose</h4><pre class=ada-code-snippet><code>procedure Set_Branch_Verbose
+  (Name    : in String;
+   Enabled : in Boolean)
+</code></pre><h5>Parameters</h5><dl><dt>Name<dd><dt>Enabled<dd></dl><h4 id=41c7e6fc20333a65458d356ace8797a81d316e68611ed3939522c599203d3f4f>Set_Focus</h4><pre class=ada-code-snippet><code>procedure Set_Focus
+  (Name           : in  String;
+   Allow_Critical : in  Boolean := True;
+   Changed        : out Boolean)
+</code></pre><h5>Parameters</h5><dl><dt>Name<dd><dt>Allow_Critical<dd><dt>Changed<dd></dl><h4 id=cc02d3ef73b359742d305787a24cd491361d2c94df61b78bf4d4f2486b609dde>Set_Root_Level</h4><pre class=ada-code-snippet><code>procedure Set_Root_Level (Level : in Level_Type)
+</code></pre><h5>Parameters</h5><dl><dt>Level<dd></dl><h4 id=472850e009e14d05ad111a60c5bee7b4f2f5e94a1bb01e7464099e20a164de03>Set_Root_Verbose</h4><pre class=ada-code-snippet><code>procedure Set_Root_Verbose (Enabled : in Boolean)
+</code></pre><h5>Parameters</h5><dl><dt>Enabled<dd></dl><h4 id=7c0e8ff176863fc14b5089fc0dd3fd35e2a673448600592699651d7ea4bc1b3a>Should_Emit</h4><pre class=ada-code-snippet><code>function Should_Emit
+  (Name  : in String;
+   Level : in Level_Type) return Boolean
+</code></pre><h5>Parameters</h5><dl><dt>Name<dd><dt>Level<dd></dl><h5>Return Value</h5><dl><dd></dl><h4 id=c8e58bc6074359d3154b81788f7315a76a1818ce128b18929c60b27e1ba640ca>To_Key</h4><pre class=ada-code-snippet><code>function To_Key (Name : in String) return String
+</code></pre><h5>Parameters</h5><dl><dt>Name<dd></dl><h5>Return Value</h5><dl><dd></dl><h4 id=80e29b9f15b5646c29bd7b023aad62cc768fdfbb5fdff895f8ba2321b58247f5>Unmute_Branch</h4><pre class=ada-code-snippet><code>procedure Unmute_Branch
+  (Name      : in  String;
+   Was_Muted : out Boolean)
+</code></pre><h5>Parameters</h5><dl><dt>Name<dd><dt>Was_Muted<dd></dl>

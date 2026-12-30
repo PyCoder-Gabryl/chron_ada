@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html class=main>
+<link rel=stylesheet href=gnatdoc.css><body class=content><h1>ChronAda.Config</h1><h2>Entities</h2><h3>Subprograms</h3><ul><li><a href=#f579adb5031e13ac3f10883daee93e8f8b82edbb0bfb377f95b2301d4b08d057>Apply_Defaults</a><li><a href=#dfb24afc2ffd5b65808285a0c76ace8a9ccee438b89eaca9bf40eefc08cc0e8a>Apply_Env_Level</a><li><a href=#a8f74d2879b3995c74b3f89b59ac1b23007f90f23dc42181b34c7519a7ffb2e5>Apply_Level_Spec</a><li><a href=#b8fea00168ab653d1751fda610e0945a24ce4527a8294dd9d3e5c3ff2adbe235>Current_Config_Path</a><li><a href=#7ea9399ef1cbd6451a3123720cd202bc7189847c24291e966e83ec9e4ce32bc0>Load_File</a><li><a href=#8d8b665edb73ea91353708187e6e5f7acf89871636f6b589e81faf814264d49e>Load_File</a><li><a href=#14d84c0304f5053ea7ae4d9c9970607939f7e51567efdc12cf96ed366ac9f595>Load_File</a><li><a href=#2caee4478b19b1a200a8b1770e17ce821c8eda3bb6d3c9cb94f123a85f6d66db>Parse_Level</a><li><a href=#8143f12512f6ffdd90d39d1fce327dd204841cffe3a926bf60db3fa87ef819e0>Parse_Mode</a><li><a href=#08a6f11d8097258a6ba2910a5a6bdce5b9c8bf54d2ebbaebaad3a28a4cf758fe>Reload_If_Changed</a><li><a href=#6d2b0c7099c30a47c0f1d1430d55c926932ce51231b927e0f759a5bf73228b1d>Reload_If_Changed</a></ul><h2>Description</h2><p>========================================================================= FUNKCJE PARSUJĄCE WARTOŚCI TEKSTOWE (CASE-INSENSITIVE) =========================================================================<h4 id=f579adb5031e13ac3f10883daee93e8f8b82edbb0bfb377f95b2301d4b08d057>Apply_Defaults</h4><pre class=ada-code-snippet><code>procedure Apply_Defaults (Mode : in Mode_Type := Mode_Dev)
+</code></pre><h5>Parameters</h5><dl><dt>Mode<dd></dl><h4 id=dfb24afc2ffd5b65808285a0c76ace8a9ccee438b89eaca9bf40eefc08cc0e8a>Apply_Env_Level</h4><pre class=ada-code-snippet><code>procedure Apply_Env_Level
+</code></pre><h4 id=a8f74d2879b3995c74b3f89b59ac1b23007f90f23dc42181b34c7519a7ffb2e5>Apply_Level_Spec</h4><pre class=ada-code-snippet><code>procedure Apply_Level_Spec (Spec : in String)
+</code></pre><h5>Parameters</h5><dl><dt>Spec<dd></dl><h4 id=b8fea00168ab653d1751fda610e0945a24ce4527a8294dd9d3e5c3ff2adbe235>Current_Config_Path</h4><pre class=ada-code-snippet><code>function Current_Config_Path return String
+</code></pre><h5>Return Value</h5><dl><dd></dl><h4 id=7ea9399ef1cbd6451a3123720cd202bc7189847c24291e966e83ec9e4ce32bc0>Load_File</h4><pre class=ada-code-snippet><code>procedure Load_File (Path : in String)
+</code></pre><h5>Parameters</h5><dl><dt>Path<dd></dl><h4 id=8d8b665edb73ea91353708187e6e5f7acf89871636f6b589e81faf814264d49e>Load_File</h4><pre class=ada-code-snippet><code>procedure Load_File
+  (Path : in  String;
+   Ok   : out Boolean)
+</code></pre><h5>Parameters</h5><dl><dt>Path<dd><dt>Ok<dd></dl><h4 id=14d84c0304f5053ea7ae4d9c9970607939f7e51567efdc12cf96ed366ac9f595>Load_File</h4><pre class=ada-code-snippet><code>procedure Load_File
+  (Path          : in  String;
+   Ok            : out Boolean;
+   Error_Message : out Ada.Strings.Unbounded.Unbounded_String)
+</code></pre><h5>Parameters</h5><dl><dt>Path<dd><dt>Ok<dd><dt>Error_Message<dd></dl><h4 id=2caee4478b19b1a200a8b1770e17ce821c8eda3bb6d3c9cb94f123a85f6d66db>Parse_Level</h4><pre class=ada-code-snippet><code>function Parse_Level
+  (Text  : in  String;
+   Valid : out Boolean) return Level_Type
+</code></pre><h5>Parameters</h5><dl><dt>Text<dd><dt>Valid<dd></dl><h5>Return Value</h5><dl><dd></dl><h4 id=8143f12512f6ffdd90d39d1fce327dd204841cffe3a926bf60db3fa87ef819e0>Parse_Mode</h4><pre class=ada-code-snippet><code>function Parse_Mode
+  (Text  : in  String;
+   Valid : out Boolean) return Mode_Type
+</code></pre><h5>Parameters</h5><dl><dt>Text<dd><dt>Valid<dd></dl><h5>Return Value</h5><dl><dd></dl><h4 id=08a6f11d8097258a6ba2910a5a6bdce5b9c8bf54d2ebbaebaad3a28a4cf758fe>Reload_If_Changed</h4><pre class=ada-code-snippet><code>procedure Reload_If_Changed
+  (Reloaded : out Boolean;
+   Ok       : out Boolean)
+</code></pre><h5>Parameters</h5><dl><dt>Reloaded<dd><dt>Ok<dd></dl><h4 id=6d2b0c7099c30a47c0f1d1430d55c926932ce51231b927e0f759a5bf73228b1d>Reload_If_Changed</h4><pre class=ada-code-snippet><code>procedure Reload_If_Changed
+  (Reloaded      : out Boolean;
+   Ok            : out Boolean;
+   Error_Message : out Ada.Strings.Unbounded.Unbounded_String)
+</code></pre><h5>Parameters</h5><dl><dt>Reloaded<dd><dt>Ok<dd><dt>Error_Message<dd></dl>

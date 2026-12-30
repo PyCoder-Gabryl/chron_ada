@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html class=main>
+<link rel=stylesheet href=gnatdoc.css><body class=content><h1>ChronAda.Records</h1><h2>Entities</h2><h3>Record Types</h3><ul><li><a href=#ad35f0741ec8ef13a73826a766af141e4efcea00147a17cb26037e9329031dcb>Log_Record</a></ul><h3>Subprograms</h3><ul><li><a href=#42828b7d8f4c50accca76a20da4c57970058ca4f372e099fc62834d92b26d193>Make_Record</a></ul><h3>Generic Instantiations</h3><ul><li><a href=#79ba46b09a6069669b4cf25994a85fe6c8359b30177ea6b013ec9b85713d06fa>Field_Vectors</a></ul><h2>Description</h2><p>========================================================================= SEKCJA DEFINICJI =========================================================================<h4 id=79ba46b09a6069669b4cf25994a85fe6c8359b30177ea6b013ec9b85713d06fa>Field_Vectors</h4><pre class=ada-code-snippet><code>package Field_Vectors is new Ada.Containers.Vectors
+  (Index_Type   => Positive,
+   Element_Type => Field_Type);
+</code></pre><h4 id=ad35f0741ec8ef13a73826a766af141e4efcea00147a17cb26037e9329031dcb>Log_Record</h4><pre class=ada-code-snippet><code>type Log_Record is record
+   Timestamp   : Ada.Calendar.Time := Ada.Calendar.Time_Of (2000, 1, 1, 0.0);
+   Level       : Level_Type        := Level_Info;
+   Logger_Name : Ada.Strings.Unbounded.Unbounded_String;
+   Message     : Ada.Strings.Unbounded.Unbounded_String;
+   Fields      : Field_Vectors.Vector;
+   Verbose     : Boolean           := False;
+   Task_Name   : Ada.Strings.Unbounded.Unbounded_String;
+   Source      : Ada.Strings.Unbounded.Unbounded_String;
+end record;
+</code></pre><h5>Record fields</h5><dl><dt>Timestamp<dd><dt>Level<dd><dt>Logger_Name<dd><dt>Message<dd><dt>Fields<dd><dt>Verbose<dd><dt>Task_Name<dd><dt>Source<dd></dl><h4 id=42828b7d8f4c50accca76a20da4c57970058ca4f372e099fc62834d92b26d193>Make_Record</h4><pre class=ada-code-snippet><code>function Make_Record
+  (Timestamp   : in Ada.Calendar.Time;
+   Level       : in Level_Type;
+   Message     : in String;
+   Fields      : in Field_Array := No_Fields;
+   Logger_Name : in String      := "";
+   Verbose     : in Boolean     := False;
+   Task_Name   : in String      := "";
+   Source      : in String      := "") return Log_Record
+</code></pre><h5>Parameters</h5><dl><dt>Timestamp<dd><dt>Level<dd><dt>Message<dd><dt>Fields<dd><dt>Logger_Name<dd><dt>Verbose<dd><dt>Task_Name<dd><dt>Source<dd></dl><h5>Return Value</h5><dl><dd></dl>

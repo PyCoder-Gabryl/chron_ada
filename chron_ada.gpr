@@ -168,7 +168,12 @@ library project Chron_ada is
       for Default_Switches ("gnatls") use ("-d");
    end Ide;
 
-   package Language_Server is
+   package Documentation is
+   --  for Excluded_Project_Files use ("config/chron_ada_config.gpr");
+   for Output_Dir ("html") use "doc/api";
+end Documentation;
+
+package Language_Server is
       for Runtime_Source_Dir ("Ada") use "src";
    end Language_Server;
 

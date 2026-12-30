@@ -242,12 +242,16 @@ doc:
 	$(call check_gpr)
 	@_gd="$$(command -v gnatdoc 2>/dev/null || (cd "$(WORK_DIR)" && alr exec -- which gnatdoc 2>/dev/null) || find "$$HOME/.local/share/alire" -name gnatdoc -type f 2>/dev/null | head -n 1 || true)"; \
 	if [ -z "$$_gd" ]; then \
-		printf "$(C_YELLOW)Brak narzędzia gnatdoc (opcjonalne). Zainstaluj: alr with gnatdoc_bin$(C_RESET)\n"; exit 0; \
+		printf "$(C_YELLOW)Brak narzędzia gnatdoc (opcjonalne). Zainstaluj globalnie: alr install gnatdoc_bin$(C_RESET)\n"; exit 0; \
 	fi; \
-	mkdir -p "$(ACTIVE_REP)/doc"; \
-	printf "$(C_BLUE)==> Generowanie dokumentacji API (gnatdoc) do %s/doc...$(C_RESET)\n" "$(ACTIVE_REP)"; \
-	(cd "$(WORK_DIR)" && "$$_gd" -P "$(ACTIVE_GPR)" --output="$(ACTIVE_REP)/doc") && \
-		printf "$(C_GREEN)==> Dokumentacja wygenerowana: %s/doc/index.html$(C_RESET)\n" "$(ACTIVE_REP)"
+	mkdir -p "$(WORK_DIR)/doc/api"; \
+	printf "$(C_BLUE)==> Generowanie dokumentacji API (gnatdoc) do %s/doc/api...$(C_RESET)\n" "$(WORK_DIR)"; \
+	if command -v alr >/dev/null 2>&1 && [ -f "$(WORK_DIR)/alire.toml" ]; then \
+		(cd "$(WORK_DIR)" && alr exec -- "$$_gd" -P "$(ACTIVE_GPR)" --output-dir=doc/api); \
+	else \
+		(cd "$(WORK_DIR)" && "$$_gd" -P "$(ACTIVE_GPR)" --output-dir=doc/api); \
+	fi && \
+		printf "$(C_GREEN)==> Dokumentacja wygenerowana: %s/doc/api/index.html$(C_RESET)\n" "$(WORK_DIR)"
 
 ## package: Pakuje czyste źródła, testy i dokumentację projektu do dist/*.zip
 package:

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html class=main>
+<link rel=stylesheet href=gnatdoc.css><body class=content><h1>ChronAda.Archive</h1><h2>Entities</h2><h3>Simple Types</h3><ul><li><a href=#e61dbe93803cdd909e8055834541f15824a1c2763290bd017b1db7783401ce3c>Archive_Format_Type</a></ul><h3>Subprograms</h3><ul><li><a href=#c1b10275f4797c63430b3eab7993e54096aaa5bd02d87fa857fcae7f958b6172>Compress_Archive</a><li><a href=#c220108036d7bd96ce02a246c740e36845ea3464bf94f00f8813b97d2fb29e94>Compress_Archive_Async</a><li><a href=#497116bfc856cd6ead6b13f39e49d0868ff0ade4dcd6164da13a366a274b1c16>Enforce_Disk_Quota</a><li><a href=#33153f9bb17c026bef53f2382f4ad4e80102dd8a834d681dc87ec47a4ba60a97>Get_Default_Format</a><li><a href=#48ebcd0d038c47d7ed6dfe5cff068d67cb703b7e8ce17cc4ab21f8e9e45f9ee6>Get_Max_Disk_Mb</a><li><a href=#1f838227cfa3ca8ee1bbd1d0fe7ccff3522aea58ccda01d7ce40dea553b66760>Set_Default_Format</a><li><a href=#1dc6465f44333c9f3c327f6c0fac8c03cfac5a09c2943015e8e8f71e4c0b194f>Set_Max_Disk_Mb</a></ul><h2>Description</h2><p>============================================================================ PROJECT: chron_ada AUTHOR: PyCoder Gabryl LICENSE: Apache License 2.0 ============================================================================ DESCRIPTION: Bezpieczna archiwizacja .tgz / .tar.zst do logs/backup/ z weryfikacja integralnosci (tar -tzf / zstd -t), fallbackiem na .tgz przy braku zstd oraz limitem miejsca na dysku (Enforce_Disk_Quota). ========================================================================= PATH: src/driver/chronada-archive.ads CREATED: 2026-12-29 ============================================================================<h4 id=e61dbe93803cdd909e8055834541f15824a1c2763290bd017b1db7783401ce3c>Archive_Format_Type</h4><pre class=ada-code-snippet><code>type Archive_Format_Type is (Archive_Tgz, Archive_Zst);
+</code></pre><h5>Enumeration Literal</h5><dl><dt>Archive_Tgz<dd><dt>Archive_Zst<dd></dl><h4 id=c1b10275f4797c63430b3eab7993e54096aaa5bd02d87fa857fcae7f958b6172>Compress_Archive</h4><pre class=ada-code-snippet><code>procedure Compress_Archive
+  (Log_Dir         : in  String;
+   Older_Than_Days : in  Natural             := 0;
+   Archived_Count  : out Natural;
+   Ok              : out Boolean;
+   Today           : in  Ada.Calendar.Time   := Ada.Calendar.Clock;
+   Format          : in  Archive_Format_Type := Archive_Tgz)
+</code></pre><h5>Parameters</h5><dl><dt>Log_Dir<dd><dt>Older_Than_Days<dd><dt>Archived_Count<dd><dt>Ok<dd><dt>Today<dd><dt>Format<dd></dl><h4 id=c220108036d7bd96ce02a246c740e36845ea3464bf94f00f8813b97d2fb29e94>Compress_Archive_Async</h4><pre class=ada-code-snippet><code>procedure Compress_Archive_Async
+  (Log_Dir         : in String;
+   Older_Than_Days : in Natural             := 0;
+   Format          : in Archive_Format_Type := Archive_Tgz)
+</code></pre><h5>Parameters</h5><dl><dt>Log_Dir<dd><dt>Older_Than_Days<dd><dt>Format<dd></dl><h4 id=497116bfc856cd6ead6b13f39e49d0868ff0ade4dcd6164da13a366a274b1c16>Enforce_Disk_Quota</h4><pre class=ada-code-snippet><code>procedure Enforce_Disk_Quota
+  (Log_Dir       : in  String;
+   Max_Bytes     : in  Long_Long_Integer;
+   Deleted_Count : out Natural)
+</code></pre><h5>Parameters</h5><dl><dt>Log_Dir<dd><dt>Max_Bytes<dd><dt>Deleted_Count<dd></dl><h4 id=33153f9bb17c026bef53f2382f4ad4e80102dd8a834d681dc87ec47a4ba60a97>Get_Default_Format</h4><pre class=ada-code-snippet><code>function Get_Default_Format return Archive_Format_Type
+</code></pre><h5>Return Value</h5><dl><dd></dl><h4 id=48ebcd0d038c47d7ed6dfe5cff068d67cb703b7e8ce17cc4ab21f8e9e45f9ee6>Get_Max_Disk_Mb</h4><pre class=ada-code-snippet><code>function Get_Max_Disk_Mb return Natural
+</code></pre><h5>Return Value</h5><dl><dd></dl><h4 id=1f838227cfa3ca8ee1bbd1d0fe7ccff3522aea58ccda01d7ce40dea553b66760>Set_Default_Format</h4><pre class=ada-code-snippet><code>procedure Set_Default_Format (Format : in Archive_Format_Type)
+</code></pre><h5>Parameters</h5><dl><dt>Format<dd></dl><h4 id=1dc6465f44333c9f3c327f6c0fac8c03cfac5a09c2943015e8e8f71e4c0b194f>Set_Max_Disk_Mb</h4><pre class=ada-code-snippet><code>procedure Set_Max_Disk_Mb (Max_Mb : in Natural)
+</code></pre><h5>Parameters</h5><dl><dt>Max_Mb<dd></dl>

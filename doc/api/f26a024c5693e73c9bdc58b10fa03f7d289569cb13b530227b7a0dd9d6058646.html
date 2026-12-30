@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html class=main>
+<link rel=stylesheet href=gnatdoc.css><body class=content><h1>TOML.Generic_Parse</h1><h2>Entities</h2><h3>Generic formal parameters</h3><ul><li><a href=#c0a97cfa9ea37a39fc393e4b941d3ab7d39aa46f852d53429890dcb75729003f>Get</a><li><a href=#e0d8079e9ad99b2ae0c3d3f65e7fdceb9994c14ad8c9ffff4969b4c2cfa427a2>Input_Stream</a><li><a href=#92f33b80d1cf1357975a3a92132a79435859a4d1c5bd1cc2a9e8564b3f9a1b35>Tab_Stop</a></ul><h2>Description</h2><h4 id=c0a97cfa9ea37a39fc393e4b941d3ab7d39aa46f852d53429890dcb75729003f>Get</h4><pre class=ada-code-snippet><code>procedure Get
+(Stream : in out Input_Stream; EOF : out Boolean;
+Byte   :    out Character)
+</code></pre><p>Try to read a byte from Stream. If the end of Stream was reached before we could read such a byte, just set EOF to True. Otherwise, set it to False and put the read character to Byte.<h5>Parameters</h5><dl><dt>Stream<dd><dt>EOF<dd><dt>Byte<dd></dl><h4 id=e0d8079e9ad99b2ae0c3d3f65e7fdceb9994c14ad8c9ffff4969b4c2cfa427a2>Input_Stream</h4><pre class=ada-code-snippet><code>type Input_Stream (&lt;>) is limited private;
+</code></pre><p>Stream of bytes<h4 id=92f33b80d1cf1357975a3a92132a79435859a4d1c5bd1cc2a9e8564b3f9a1b35>Tab_Stop</h4><pre class=ada-code-snippet><code>Tab_Stop : Positive := 8;
+</code></pre><p>Maximal number of columns that tab characters (0x09) skip

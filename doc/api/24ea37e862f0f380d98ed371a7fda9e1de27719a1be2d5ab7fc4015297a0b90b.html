@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html class=main>
+<link rel=stylesheet href=gnatdoc.css><body class=content><h1>ChronAda.Diagnostics</h1><h2>Entities</h2><h3>Access Types</h3><ul><li><a href=#31299da9788dbf24a4d40cd3ba97acbc10780392536489390d4655de46139339>Alert_Hook_Access</a></ul><h3>Subtypes</h3><ul><li><a href=#5759d180d1f8c81a41108b59f89277f93cbbc1cdbfb55d81f9da9118f3694045>Hash_String</a></ul><h3>Constants</h3><ul><li><a href=#485ada9c03a0d7ed37ab31fc1d9462e8da41905cacee965cb90b800ff0fb5485>Genesis_Hash</a></ul><h3>Subprograms</h3><ul><li><a href=#37c8c1a2ad8596523f3a6f4c4dd2347bc585c997d8c08b846dafc81b378ca3f0>Alerts_Fired_Count</a><li><a href=#ffb84005d79fbc912a8163d6f534c595f7d82a3f313624c900a7194efa91dbbf>Clear_Alert_Hook</a><li><a href=#c50ea854eff342d2f2e4e655c57192c180e9e82e0d7d8dc052fc6889cc70cd20>Compute_Chain_Hashes</a><li><a href=#850161c7a57c3c619b92715711953f18627d76d40437c67c61fb1177d606bd76>Configure_Alert</a><li><a href=#3428bd7c89d228e5192677de327542962c341ab3f84165b3297c230d901d1524>Configure_Flight_Recorder</a><li><a href=#99745dccd3ab7f066a8e8e357a7e04962dc26731acda8528329ee1ebda5e1e17>Drain_If_Triggered</a><li><a href=#0be4b4f1655b36434e44031f9e929dbca276faab685d3ead53467eaa74d49cfa>Evaluate_Alert</a><li><a href=#67a3b9eaf5f84884ddcbb6d33e7bd08f1b5d7f7aa66b310272a68241903b7f71>Flight_Recorder_Capacity</a><li><a href=#93917054824ca5a4c1a7213d7f90445bcb7cf5b3bc00a800e4d0859ab7bb92d4>Flight_Recorder_Count</a><li><a href=#74bb53d8f705024004c4758c3d620864e503d9e81982177088c1209bd1bec40c>Flight_Recorder_Trigger</a><li><a href=#a2c285d21f3ab1455a90baa4b6174397d7b8ec6f227ff6d1dff073e78cda7ebf>Invoke_Alert_Hook</a><li><a href=#84ed4b8ffbbc139e07db679144f45eb70677b92a84f06921378699f2ab49e521>Is_Hash_Chaining_Enabled</a><li><a href=#c44e8c85ea3d7f24f519b93f56c1b58e492044f75b1e230101e2bf10bce4d823>Record_Flight_Entry</a><li><a href=#962ec99ace2b39b61dc4631280fcf2843e2021b63012e6ec8f1b95d0546e66ad>Reset_Alerts</a><li><a href=#12ff3b4f9ec672a7110446eee0c09a995bde7091d5a2524f2b7ddd4d37b2d24c>Reset_Flight_Recorder</a><li><a href=#d1c75062a5e7a452c6cec51115b83770e964e02708c2ef1fc053d4317ff210e8>Reset_Hash_Chain</a><li><a href=#acb1180b5252dff4a813d80cbb9e0c000d6d2edcffbde56c50f5b8a49ab093ea>Set_Alert_Hook</a><li><a href=#f06504c6aa5a8894ddae68f15a0f8aed19a3c4cf2c8a07754298583553cc3608>Set_Hash_Chaining</a><li><a href=#f3d4f016af52757f3f99871bc4de8e29cfa47e8306cb826d2605b58355379cd9>Verify_Hash_Step</a></ul><h3>Generic Instantiations</h3><ul><li><a href=#4d7c80a11f17ee3409e19d5efc2e96ea2d6a95f9db8677418db93d6574c96f36>Record_Vectors</a></ul><h2>Description</h2><p>============================================================================ PROJECT: chron_ada AUTHOR: PyCoder Gabryl LICENSE: Apache License 2.0 ============================================================================ DESCRIPTION: Diagnostyka i bezpieczenstwo Paczki 1.1-C: - Flight Recorder (bufor kolowy DEBUG/TRACE zrzucany automatycznie przy ERROR/CRITICAL), - lancuch skrotow SHA-256 (tamper-evident hash chaining), - progi alertowania w oknie przesuwnym (sliding-window). ============================================================================ PATH: src/core/chronada-diagnostics.ads CREATED: 2026-12-30 ============================================================================<h4 id=31299da9788dbf24a4d40cd3ba97acbc10780392536489390d4655de46139339>Alert_Hook_Access</h4><pre class=ada-code-snippet><code>type Alert_Hook_Access is access procedure
+  (Count     : in Natural;
+   Window_Ms : in Positive;
+   Min_Level : in Level_Type);
+</code></pre><h5>Parameters</h5><dl><dt>Count<dd><dt>Window_Ms<dd><dt>Min_Level<dd></dl><h4 id=37c8c1a2ad8596523f3a6f4c4dd2347bc585c997d8c08b846dafc81b378ca3f0>Alerts_Fired_Count</h4><pre class=ada-code-snippet><code>function Alerts_Fired_Count return Natural
+</code></pre><h5>Return Value</h5><dl><dd></dl><h4 id=ffb84005d79fbc912a8163d6f534c595f7d82a3f313624c900a7194efa91dbbf>Clear_Alert_Hook</h4><pre class=ada-code-snippet><code>procedure Clear_Alert_Hook
+</code></pre><h4 id=c50ea854eff342d2f2e4e655c57192c180e9e82e0d7d8dc052fc6889cc70cd20>Compute_Chain_Hashes</h4><pre class=ada-code-snippet><code>procedure Compute_Chain_Hashes
+  (Level       : in  Level_Type;
+   Logger_Name : in  String;
+   Message     : in  String;
+   Prev_Hash   : out Hash_String;
+   Entry_Hash  : out Hash_String)
+</code></pre><h5>Parameters</h5><dl><dt>Level<dd><dt>Logger_Name<dd><dt>Message<dd><dt>Prev_Hash<dd><dt>Entry_Hash<dd></dl><h4 id=850161c7a57c3c619b92715711953f18627d76d40437c67c61fb1177d606bd76>Configure_Alert</h4><pre class=ada-code-snippet><code>procedure Configure_Alert
+  (Threshold : in Natural;
+   Window_Ms : in Positive          := 10_000;
+   Min_Level : in Level_Type        := Level_Error;
+   Hook      : in Alert_Hook_Access := null)
+</code></pre><h5>Parameters</h5><dl><dt>Threshold<dd><dt>Window_Ms<dd><dt>Min_Level<dd><dt>Hook<dd></dl><h4 id=3428bd7c89d228e5192677de327542962c341ab3f84165b3297c230d901d1524>Configure_Flight_Recorder</h4><pre class=ada-code-snippet><code>procedure Configure_Flight_Recorder
+  (Capacity      : in Natural;
+   Trigger_Level : in Level_Type := Level_Error)
+</code></pre><h5>Parameters</h5><dl><dt>Capacity<dd><dt>Trigger_Level<dd></dl><h4 id=99745dccd3ab7f066a8e8e357a7e04962dc26731acda8528329ee1ebda5e1e17>Drain_If_Triggered</h4><pre class=ada-code-snippet><code>procedure Drain_If_Triggered
+  (Level   : in  Level_Type;
+   Out_Vec : out Record_Vectors.Vector)
+</code></pre><h5>Parameters</h5><dl><dt>Level<dd><dt>Out_Vec<dd></dl><h4 id=0be4b4f1655b36434e44031f9e929dbca276faab685d3ead53467eaa74d49cfa>Evaluate_Alert</h4><pre class=ada-code-snippet><code>procedure Evaluate_Alert
+  (Level     : in  Level_Type;
+   Now       : in  Ada.Calendar.Time := Ada.Calendar.Clock;
+   Triggered : out Boolean;
+   Hit_Count : out Natural)
+</code></pre><h5>Parameters</h5><dl><dt>Level<dd><dt>Now<dd><dt>Triggered<dd><dt>Hit_Count<dd></dl><h4 id=67a3b9eaf5f84884ddcbb6d33e7bd08f1b5d7f7aa66b310272a68241903b7f71>Flight_Recorder_Capacity</h4><pre class=ada-code-snippet><code>function Flight_Recorder_Capacity return Natural
+</code></pre><h5>Return Value</h5><dl><dd></dl><h4 id=93917054824ca5a4c1a7213d7f90445bcb7cf5b3bc00a800e4d0859ab7bb92d4>Flight_Recorder_Count</h4><pre class=ada-code-snippet><code>function Flight_Recorder_Count return Natural
+</code></pre><h5>Return Value</h5><dl><dd></dl><h4 id=74bb53d8f705024004c4758c3d620864e503d9e81982177088c1209bd1bec40c>Flight_Recorder_Trigger</h4><pre class=ada-code-snippet><code>function Flight_Recorder_Trigger return Level_Type
+</code></pre><h5>Return Value</h5><dl><dd></dl><h4 id=485ada9c03a0d7ed37ab31fc1d9462e8da41905cacee965cb90b800ff0fb5485>Genesis_Hash</h4><pre class=ada-code-snippet><code>Genesis_Hash : constant Hash_String := [others => '0'];
+</code></pre><h4 id=5759d180d1f8c81a41108b59f89277f93cbbc1cdbfb55d81f9da9118f3694045>Hash_String</h4><pre class=ada-code-snippet><code>subtype Hash_String is String (1 .. 64);
+</code></pre><h4 id=a2c285d21f3ab1455a90baa4b6174397d7b8ec6f227ff6d1dff073e78cda7ebf>Invoke_Alert_Hook</h4><pre class=ada-code-snippet><code>procedure Invoke_Alert_Hook (Hit_Count : in Natural)
+</code></pre><h5>Parameters</h5><dl><dt>Hit_Count<dd></dl><h4 id=84ed4b8ffbbc139e07db679144f45eb70677b92a84f06921378699f2ab49e521>Is_Hash_Chaining_Enabled</h4><pre class=ada-code-snippet><code>function Is_Hash_Chaining_Enabled return Boolean
+</code></pre><h5>Return Value</h5><dl><dd></dl><h4 id=c44e8c85ea3d7f24f519b93f56c1b58e492044f75b1e230101e2bf10bce4d823>Record_Flight_Entry</h4><pre class=ada-code-snippet><code>procedure Record_Flight_Entry (Rec : in ChronAda.Records.Log_Record)
+</code></pre><h5>Parameters</h5><dl><dt>Rec<dd></dl><h4 id=4d7c80a11f17ee3409e19d5efc2e96ea2d6a95f9db8677418db93d6574c96f36>Record_Vectors</h4><pre class=ada-code-snippet><code>package Record_Vectors is new Ada.Containers.Vectors
+  (Index_Type   => Positive,
+   Element_Type => ChronAda.Records.Log_Record,
+   "="          => ChronAda.Records."=");
+</code></pre><h4 id=962ec99ace2b39b61dc4631280fcf2843e2021b63012e6ec8f1b95d0546e66ad>Reset_Alerts</h4><pre class=ada-code-snippet><code>procedure Reset_Alerts
+</code></pre><h4 id=12ff3b4f9ec672a7110446eee0c09a995bde7091d5a2524f2b7ddd4d37b2d24c>Reset_Flight_Recorder</h4><pre class=ada-code-snippet><code>procedure Reset_Flight_Recorder
+</code></pre><h4 id=d1c75062a5e7a452c6cec51115b83770e964e02708c2ef1fc053d4317ff210e8>Reset_Hash_Chain</h4><pre class=ada-code-snippet><code>procedure Reset_Hash_Chain
+</code></pre><h4 id=acb1180b5252dff4a813d80cbb9e0c000d6d2edcffbde56c50f5b8a49ab093ea>Set_Alert_Hook</h4><pre class=ada-code-snippet><code>procedure Set_Alert_Hook (Hook : in Alert_Hook_Access)
+</code></pre><h5>Parameters</h5><dl><dt>Hook<dd></dl><h4 id=f06504c6aa5a8894ddae68f15a0f8aed19a3c4cf2c8a07754298583553cc3608>Set_Hash_Chaining</h4><pre class=ada-code-snippet><code>procedure Set_Hash_Chaining (Enabled : in Boolean)
+</code></pre><h5>Parameters</h5><dl><dt>Enabled<dd></dl><h4 id=f3d4f016af52757f3f99871bc4de8e29cfa47e8306cb826d2605b58355379cd9>Verify_Hash_Step</h4><pre class=ada-code-snippet><code>function Verify_Hash_Step
+  (Prev_Hash     : in Hash_String;
+   Level         : in Level_Type;
+   Logger_Name   : in String;
+   Message       : in String;
+   Expected_Hash : in Hash_String) return Boolean
+</code></pre><h5>Parameters</h5><dl><dt>Prev_Hash<dd><dt>Level<dd><dt>Logger_Name<dd><dt>Message<dd><dt>Expected_Hash<dd></dl><h5>Return Value</h5><dl><dd></dl>

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html class=main>
+<link rel=stylesheet href=gnatdoc.css><body class=content><h1>ChronAda.Limiter</h1><h2>Entities</h2><h3>Record Types</h3><ul><li><a href=#031bb6898e6b0c530ed97ddb7752476abde7bf6bef57fd25e0c3cbb1659f0a8b>Allow_Decision</a><li><a href=#a89f713785591ae8a8d67f0414cac299ec8b0dc4bccf39bf66462248b1d6afb4>Limiter_Options</a></ul><h3>Subprograms</h3><ul><li><a href=#f5403e9fa71b470c10344a0308dab8a87347fe6698ce0126c2353867a3123d0d>Allow</a><li><a href=#50065c4093c86a47dc5c7b78ca8406977e3ffe726acd57c6a4648160aaa8681e>Configure</a><li><a href=#870f15f74587f356f85482a246c391612c1dede8c45019bd930dac209bf78b8e>Drain_Pending_Dropped</a><li><a href=#c3a15b6914c533236f5988cb6958b2682357e291219846f3486c8a3590495ba2>Get_Options</a><li><a href=#f85cf5a9545f00d8aed25d3b4260b591a8871094b0be6ea0b6dab65d1ac06153>Reset</a><li><a href=#4d19ccb33d233ceeba5f2ab51cfa5b8dbf2c0c6b9dc44b245cef89aa280fa069>Total_Dropped</a></ul><h2>Description</h2><p>============================================================================ PROJECT: chron_ada AUTHOR: PyCoder Gabryl LICENSE: Apache License 2.0 ============================================================================ DESCRIPTION: Twardy rate limiter (N wiadomości / okno czasu) oraz adaptacyjny throttling powtórzeń (deduplikacja) z podsumowaniem pominiętych wiadomości i ochroną pamięci. ============================================================================ PATH: src/core/chronada-limiter.ads CREATED: 2026-12-29 ============================================================================<h4 id=f5403e9fa71b470c10344a0308dab8a87347fe6698ce0126c2353867a3123d0d>Allow</h4><pre class=ada-code-snippet><code>function Allow
+  (Logger_Name : in String;
+   Level       : in Level_Type;
+   Message     : in String;
+   Now         : in Ada.Calendar.Time := Ada.Calendar.Clock) return Allow_Decision
+</code></pre><h5>Parameters</h5><dl><dt>Logger_Name<dd><dt>Level<dd><dt>Message<dd><dt>Now<dd></dl><h5>Return Value</h5><dl><dd></dl><h4 id=031bb6898e6b0c530ed97ddb7752476abde7bf6bef57fd25e0c3cbb1659f0a8b>Allow_Decision</h4><pre class=ada-code-snippet><code>type Allow_Decision is record
+   Allowed       : Boolean := True;
+   Summary_Count : Natural := 0;
+end record;
+</code></pre><h5>Record fields</h5><dl><dt>Allowed<dd><dt>Summary_Count<dd><p>> 0 gdy zakończono okno z pominiętymi wpisami</dl><h4 id=50065c4093c86a47dc5c7b78ca8406977e3ffe726acd57c6a4648160aaa8681e>Configure</h4><pre class=ada-code-snippet><code>procedure Configure (Options : in Limiter_Options)
+</code></pre><h5>Parameters</h5><dl><dt>Options<dd></dl><h4 id=870f15f74587f356f85482a246c391612c1dede8c45019bd930dac209bf78b8e>Drain_Pending_Dropped</h4><pre class=ada-code-snippet><code>procedure Drain_Pending_Dropped (Count : out Natural)
+</code></pre><h5>Parameters</h5><dl><dt>Count<dd></dl><h4 id=c3a15b6914c533236f5988cb6958b2682357e291219846f3486c8a3590495ba2>Get_Options</h4><pre class=ada-code-snippet><code>function Get_Options return Limiter_Options
+</code></pre><h5>Return Value</h5><dl><dd></dl><h4 id=a89f713785591ae8a8d67f0414cac299ec8b0dc4bccf39bf66462248b1d6afb4>Limiter_Options</h4><pre class=ada-code-snippet><code>type Limiter_Options is record
+   Max_Per_Window    : Natural    := 0;
+   Window_Ms         : Positive   := 1_000;
+   Dedup_Window_Ms   : Natural    := 0;
+   Max_Dedup_Keys    : Positive   := 128;
+   Bypass_From_Level : Level_Type := Level_Critical;
+end record;
+</code></pre><h5>Record fields</h5><dl><dt>Max_Per_Window<dd><p>0 = twardy limit wyłączony<dt>Window_Ms<dd><p>okno rate limitera (ms)<dt>Dedup_Window_Ms<dd><p>0 = deduplikacja wyłączona<dt>Max_Dedup_Keys<dd><p>limit pamięci mapy dedup<dt>Bypass_From_Level<dd><p>>= tego poziomu bez limitu</dl><h4 id=f85cf5a9545f00d8aed25d3b4260b591a8871094b0be6ea0b6dab65d1ac06153>Reset</h4><pre class=ada-code-snippet><code>procedure Reset
+</code></pre><h4 id=4d19ccb33d233ceeba5f2ab51cfa5b8dbf2c0c6b9dc44b245cef89aa280fa069>Total_Dropped</h4><pre class=ada-code-snippet><code>function Total_Dropped return Natural
+</code></pre><h5>Return Value</h5><dl><dd></dl>
