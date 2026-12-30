@@ -8,9 +8,6 @@
 
 ## Wersja `1.0.0` — Domknięcie jakości i wydanie
 
-- [ ] **Rozszerzenie dowodów SPARK (`prove-l2`)**
-  - [ ] Przeniesienie kolejnych czystych funkcji pomocniczych pod `SPARK_Mode (On)`
-  - [ ] Przejście `make prove-l2` (dowód braku błędów wykonania AoRTE)
 - [ ] **GitHub Actions CI i pakietyzacja Alire**
   - [ ] Workflow CI (Linux / macOS): `make check && make test-aunit && make prove-l1`
   - [ ] Końcowy przegląd testów i dokumentacji
