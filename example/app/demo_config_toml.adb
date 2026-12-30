@@ -5,7 +5,7 @@
 --  ============================================================================
 --  DESCRIPTION:      Implementacja demonstracji konfiguracji TOML i fallbacku.
 --  ============================================================================
---  PATH:             examples/app/demo_config_toml.adb
+--  PATH:             example/app/demo_config_toml.adb
 --  CREATED:          2026-12-29
 --  ============================================================================
 
@@ -18,7 +18,7 @@ package body Demo_Config_Toml is
       Ok : Boolean := False;
    begin
       Ada.Text_IO.New_Line;
-      Ada.Text_IO.Put_Line ("========== [FILE: examples/app/demo_config_toml.adb] ==========");
+      Ada.Text_IO.Put_Line ("========== [FILE: example/app/demo_config_toml.adb] ==========");
 
       --  1. Poprawne wczytanie szablonu dev.toml.
       Log.Load_Config ("data/configs/templates/dev.toml", Ok => Ok);

@@ -69,9 +69,32 @@ make check         # syntax (-gnatc) and style (-gnaty, -gnatwe) checks
 make build         # build library (debug)
 make test-aunit    # run 35 AUnit unit tests
 make prove-l1      # SPARK L1 data flow analysis (ChronAda.Levels)
-make run-example   # build and run modular examples/basic_demo.adb
+make run-example   # build and run modular example/basic_demo.adb
 make verify        # full quality gate before merge
 ```
+
+---
+
+## Using in Another Project (`alire.toml` + `.gpr`)
+
+To use `chron_ada` in your own library or application (before publishing to the Alire Index), add the dependency and GitHub pin in your project's `alire.toml`:
+
+```toml
+[[depends-on]]
+chron_ada = "*"
+
+[[pins]]
+chron_ada = { url = "https://github.com/PyCoder-Gabryl/chron_ada.git" }
+```
+
+And in your `.gpr` file:
+
+```ada
+with "chron_ada";
+```
+
+- **For public repositories:** pinning the GitHub URL ensures `alr build` fetches `chron_ada` automatically for every user.
+- **For simultaneous local development:** temporarily run `alr pin chron_ada --use=../chron-ada`, then restore the GitHub `url` before pushing.
 
 ---
 
@@ -361,7 +384,7 @@ ORDER BY ts DESC;
 | `src/core/` | Levels (`SPARK_Mode On`), hierarchy, records, safety, limiter, extensions, spans |
 | `src/driver/` | Formatters (`Plain`, `Json`, `Logfmt`), sinks, I/O dispatcher, `.tgz` archiver |
 | `data/configs/` | Compiler `.adc` pragmas and TOML templates |
-| `examples/` | `basic_demo.adb` launcher and modular `examples/app/demo_*.{ads,adb}` |
+| `example/` | `basic_demo.adb` launcher and modular `example/app/demo_*.{ads,adb}` |
 | `tests/` | AUnit test harness (35 tests across 10 suites) |
 
 ---

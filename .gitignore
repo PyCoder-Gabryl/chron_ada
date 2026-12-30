@@ -32,8 +32,8 @@ dist/
 #  Uprząż testowa AUnit i programy przykładowe
 tests/obj/
 tests/bin/
-examples/obj/
-examples/bin/
+example/obj/
+example/bin/
 
 #  Narzędzia jakości kodu, pokrycie GNATcov i metryki
 *.trace

@@ -6,7 +6,7 @@
 --  DESCRIPTION:      Zestaw 5: jednoczesny zapis w formatach plain, json
 --                    (JSON Lines) i logfmt (styl structlog).
 --  ============================================================================
---  PATH:             examples/app/demo_formats_and_files.ads
+--  PATH:             example/app/demo_formats_and_files.ads
 --  CREATED:          2026-12-29
 --  ============================================================================
 

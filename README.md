@@ -68,9 +68,32 @@ make check         # diagnostyka składni (-gnatc) i stylu (-gnaty, -gnatwe)
 make build         # kompilacja biblioteki (debug)
 make test-aunit    # uruchomienie 35 testów jednostkowych AUnit
 make prove-l1      # analiza przepływu danych SPARK L1 (ChronAda.Levels)
-make run-example   # kompilacja i uruchomienie modułowego examples/basic_demo.adb
+make run-example   # kompilacja i uruchomienie modułowego example/basic_demo.adb
 make verify        # pełna bramka jakości przed scaleniem
 ```
+
+---
+
+## Podpięcie w innym projekcie (`alire.toml` + `.gpr`)
+
+Aby użyć `chron_ada` we własnej bibliotece lub aplikacji (zanim paczka trafi do oficjalnego Alire Index), dodaj zależność i pin na GitHuba w `alire.toml` swojego projektu:
+
+```toml
+[[depends-on]]
+chron_ada = "*"
+
+[[pins]]
+chron_ada = { url = "https://github.com/PyCoder-Gabryl/chron_ada.git" }
+```
+
+Oraz w pliku `.gpr` projektu:
+
+```ada
+with "chron_ada";
+```
+
+- **Dla projektów publicznych:** `url = "https://github.com/PyCoder-Gabryl/chron_ada.git"` gwarantuje, że każdy po `alr build` automatycznie pobierze `chron_ada`.
+- **Podczas jednoczesnego rozwoju lokalnie:** możesz chwilowo przypiąć lokalny katalog (`alr pin chron_ada --use=../chron-ada`), a przed wysłaniem na GitHuba przywrócić `url`.
 
 ---
 
@@ -447,7 +470,7 @@ ORDER BY cnt DESC;
 | `src/core/` | Poziomy (`SPARK_Mode On`), hierarchia, rekordy, bezpieczeństwo, limiter, rozszerzenia |
 | `src/driver/` | Formattery (`Plain`, `Json`, `Logfmt`), sinki, dyspozytor I/O i archiwizator `.tgz` |
 | `data/configs/` | Pragmy kompilatora `.adc` oraz szablony `templates/{dev,test,prod,simulation_prod}.toml` |
-| `examples/` | Launcher `basic_demo.adb` oraz modułowe przykłady w `examples/app/demo_*.{ads,adb}` |
+| `example/` | Launcher `basic_demo.adb` oraz modułowe przykłady w `example/app/demo_*.{ads,adb}` |
 | `tests/` | Uprząż testowa AUnit (35 testów w 10 zestawach) |
 
 ---

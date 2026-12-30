@@ -3,13 +3,13 @@
 --  AUTHOR:           PyCoder Gabryl
 --  LICENSE:          Apache License 2.0
 --  ============================================================================
---  DESCRIPTION:      Zestaw 8: nazwane własne poziomy, Request_ID, sampling,
---                    hook oraz raport statystyk loggera.
+--  DESCRIPTION:      Zestaw 6: auto-maskowanie kluczy wrażliwych, run_id,
+--                    limit długości wiadomości oraz Flush.
 --  ============================================================================
---  PATH:             examples/app/demo_extensions_v1.ads
+--  PATH:             example/app/demo_safety_and_sessions.ads
 --  CREATED:          2026-12-29
 --  ============================================================================
 
-package Demo_Extensions_V1 is
+package Demo_Safety_And_Sessions is
    procedure Run;
-end Demo_Extensions_V1;
+end Demo_Safety_And_Sessions;

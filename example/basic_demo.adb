@@ -7,7 +7,7 @@
 --                    Aby skupić się na jednym zestawie funkcji, wystarczy
 --                    zakomentować pozostałe wywołania Demo_*.Run.
 --  ============================================================================
---  PATH:             examples/basic_demo.adb
+--  PATH:             example/basic_demo.adb
 --  CREATED:          2026-12-27
 --  ============================================================================
 

@@ -3,13 +3,13 @@
 --  AUTHOR:           PyCoder Gabryl
 --  LICENSE:          Apache License 2.0
 --  ============================================================================
---  DESCRIPTION:      Zestaw 7: twardy rate limiter, deduplikacja powtórzeń
---                    oraz opcjonalny tryb asynchroniczny z workerem.
+--  DESCRIPTION:      Zestaw 4: ładowanie konfiguracji z plików TOML
+--                    oraz bezpieczny fallback przy braku pliku.
 --  ============================================================================
---  PATH:             examples/app/demo_throttling_and_async.ads
+--  PATH:             example/app/demo_config_toml.ads
 --  CREATED:          2026-12-29
 --  ============================================================================
 
-package Demo_Throttling_And_Async is
+package Demo_Config_Toml is
    procedure Run;
-end Demo_Throttling_And_Async;
+end Demo_Config_Toml;

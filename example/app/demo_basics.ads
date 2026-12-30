@@ -3,13 +3,13 @@
 --  AUTHOR:           PyCoder Gabryl
 --  LICENSE:          Apache License 2.0
 --  ============================================================================
---  DESCRIPTION:      Zestaw 3: tryby pracy, Verbose (src/task/.fff),
---                    Mute/Unmute, Focus oraz Log_Exception.
+--  DESCRIPTION:      Zestaw 1: podstawowe poziomy logowania, własny poziom
+--                    liczbowy oraz pola kontekstowe KV i Secret.
 --  ============================================================================
---  PATH:             examples/app/demo_output_control.ads
+--  PATH:             example/app/demo_basics.ads
 --  CREATED:          2026-12-28
 --  ============================================================================
 
-package Demo_Output_Control is
+package Demo_Basics is
    procedure Run;
-end Demo_Output_Control;
+end Demo_Basics;

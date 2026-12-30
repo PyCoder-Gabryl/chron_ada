@@ -3,13 +3,13 @@
 --  AUTHOR:           PyCoder Gabryl
 --  LICENSE:          Apache License 2.0
 --  ============================================================================
---  DESCRIPTION:      Zestaw 6: auto-maskowanie kluczy wrażliwych, run_id,
---                    limit długości wiadomości oraz Flush.
+--  DESCRIPTION:      Zestaw 3: tryby pracy, Verbose (src/task/.fff),
+--                    Mute/Unmute, Focus oraz Log_Exception.
 --  ============================================================================
---  PATH:             examples/app/demo_safety_and_sessions.ads
---  CREATED:          2026-12-29
+--  PATH:             example/app/demo_output_control.ads
+--  CREATED:          2026-12-28
 --  ============================================================================
 
-package Demo_Safety_And_Sessions is
+package Demo_Output_Control is
    procedure Run;
-end Demo_Safety_And_Sessions;
+end Demo_Output_Control;

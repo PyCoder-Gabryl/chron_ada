@@ -11,13 +11,13 @@
 #  CREATED:          2026-12-27
 #  =============================================================================
 
-EXAMPLE_GPR := examples/examples.gpr
-EXAMPLE_BIN := examples/bin/basic_demo
+EXAMPLE_GPR := example/examples.gpr
+EXAMPLE_BIN := example/bin/basic_demo
 
-## build-example: Kompiluje program demonstracyjny (examples/basic_demo.adb)
+## build-example: Kompiluje program demonstracyjny (example/basic_demo.adb)
 build-example:
 	$(call print_banner,make build-example)
-	@printf "$(C_BLUE)==> Kompilacja programu przykładowego (examples/basic_demo)...$(C_RESET)\n"
+	@printf "$(C_BLUE)==> Kompilacja programu przykładowego (example/basic_demo)...$(C_RESET)\n"
 	@alr exec gprbuild -- -p -P $(EXAMPLE_GPR) -j0
 	@printf "$(C_GREEN)==> Program przykładowy zbudowany: $(EXAMPLE_BIN)$(C_RESET)\n"
 

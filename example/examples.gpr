@@ -8,7 +8,7 @@
 --  DESCRIPTION:      Projekt GNAT budujący przykładowy program demonstracyjny
 --                    wykorzystujący bibliotekę Chron_ada.
 --  ============================================================================
---  PATH:             examples/examples.gpr
+--  PATH:             example/examples.gpr
 --  CREATED:          2026-12-27
 --  ============================================================================
 

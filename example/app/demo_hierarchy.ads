@@ -6,7 +6,7 @@
 --  DESCRIPTION:      Zestaw 2: hierarchia gałęzi, dziedziczenie progów,
 --                    maskowanie Secret i podsumowanie Memory_Sink.
 --  ============================================================================
---  PATH:             examples/app/demo_hierarchy.ads
+--  PATH:             example/app/demo_hierarchy.ads
 --  CREATED:          2026-12-28
 --  ============================================================================
 
