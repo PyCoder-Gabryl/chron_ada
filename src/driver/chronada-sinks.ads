@@ -73,6 +73,7 @@ package ChronAda.Sinks is
       Max_File_Size_Bytes : Natural := 0;  --  0 = rotacja po rozmiarze wyłączona
       Rotate_Daily        : Boolean := True;
       Retention_Days      : Natural := 0;  --  0 = retencja wyłączona
+      Flush_Every_N       : Positive := 1; --  1 = natychmiastowy Flush
    end record;
 
    --  =========================================================================
@@ -84,6 +85,18 @@ package ChronAda.Sinks is
    procedure Set_Colors
      (Self       : in out Console_Sink;
       Use_Colors : in     Boolean);
+
+   procedure Set_Color_Mode
+     (Self : in out Console_Sink;
+      Mode : in     Color_Mode_Type);
+
+   function Get_Color_Mode (Self : in Console_Sink) return Color_Mode_Type;
+
+   procedure Set_Errors_To_Stderr
+     (Self    : in out Console_Sink;
+      Enabled : in     Boolean);
+
+   function Get_Errors_To_Stderr (Self : in Console_Sink) return Boolean;
 
    procedure Set_Time_Fraction
      (Self    : in out Console_Sink;
@@ -229,13 +242,15 @@ private
       Opened        : Boolean := False;
       File_Path     : Ada.Strings.Unbounded.Unbounded_String;
       Bytes_Written : Natural := 0;
+      Pending_Flush : Natural := 0;
    end record;
 
    type Slot_Matrix is array (File_Format_Type, Level_Bucket_Type) of File_Slot;
 
    type Console_Sink is limited new Sink_Interface with record
-      Colors_Enabled : Boolean := True;
-      Formatter      : ChronAda.Formatters.Plain_Formatter;
+      Color_Mode       : Color_Mode_Type := Color_Auto;
+      Errors_To_Stderr : Boolean         := False;
+      Formatter        : ChronAda.Formatters.Plain_Formatter;
    end record;
 
    type File_Sink is limited new Sink_Interface with record

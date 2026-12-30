@@ -230,6 +230,7 @@ package body ChronAda is
          Use_Colors  => Use_Colors,
          Use_Console => Use_Console,
          Use_Memory  => Use_Memory);
+      ChronAda.Config.Apply_Env_Level;
    end Init;
 
    procedure Shutdown is
@@ -261,6 +262,11 @@ package body ChronAda is
    begin
       ChronAda.Safety.Set_Max_Message_Length (Max_Length);
    end Set_Max_Message_Length;
+
+   procedure Set_Max_Field_Value_Length (Max_Length : in Natural) is
+   begin
+      ChronAda.Safety.Set_Max_Field_Value_Length (Max_Length);
+   end Set_Max_Field_Value_Length;
 
    procedure Set_Auto_Mask_Keys (Enabled : in Boolean) is
    begin
@@ -316,6 +322,21 @@ package body ChronAda is
    begin
       return ChronAda.IO.Async_Queue_Depth;
    end Async_Queue_Depth;
+
+   procedure Set_Async_Overflow_Policy (Policy : in Async_Overflow_Policy) is
+   begin
+      ChronAda.IO.Set_Async_Overflow_Policy (Policy);
+   end Set_Async_Overflow_Policy;
+
+   procedure Set_Flush_Interval_Ms (Interval_Ms : in Natural) is
+   begin
+      ChronAda.IO.Set_Flush_Interval_Ms (Interval_Ms);
+   end Set_Flush_Interval_Ms;
+
+   function Async_Dropped_Overflow return Natural is
+   begin
+      return ChronAda.IO.Async_Dropped_Overflow;
+   end Async_Dropped_Overflow;
 
    procedure Register_Level
      (Level : in Level_Type;
@@ -459,6 +480,31 @@ package body ChronAda is
    begin
       ChronAda.IO.Set_Console_Enabled (Enabled => Enabled);
    end Set_Console_Enabled;
+
+   procedure Set_Color_Mode (Mode : in Color_Mode_Type) is
+   begin
+      ChronAda.IO.Set_Color_Mode (Mode => Mode);
+   end Set_Color_Mode;
+
+   function Current_Color_Mode return Color_Mode_Type is
+   begin
+      return ChronAda.IO.Get_Color_Mode;
+   end Current_Color_Mode;
+
+   procedure Set_Errors_To_Stderr (Enabled : in Boolean) is
+   begin
+      ChronAda.IO.Set_Errors_To_Stderr (Enabled => Enabled);
+   end Set_Errors_To_Stderr;
+
+   procedure Apply_Env_Level is
+   begin
+      ChronAda.Config.Apply_Env_Level;
+   end Apply_Env_Level;
+
+   procedure Apply_Level_Spec (Spec : in String) is
+   begin
+      ChronAda.Config.Apply_Level_Spec (Spec => Spec);
+   end Apply_Level_Spec;
 
    procedure Set_Time_Fraction (Enabled : in Boolean) is
    begin

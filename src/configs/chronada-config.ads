@@ -30,6 +30,12 @@ package ChronAda.Config is
      (Text  : in  String;
       Valid : out Boolean) return Mode_Type;
 
+   --  Stosuje specyfikacje poziomow w stylu RUST_LOG: "info,App.Net=debug,App.UI=error".
+   procedure Apply_Level_Spec (Spec : in String);
+
+   --  Odczytuje zmienna srodowiskowa CHRON_LOG_LEVEL (jesli istnieje i jest niepusta).
+   procedure Apply_Env_Level;
+
    --  =========================================================================
    --  ŁADOWANIE KONFIGURACJI, FALLBACK I HOT-RELOAD
    --  =========================================================================

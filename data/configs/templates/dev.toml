@@ -10,7 +10,8 @@ time_fraction = true
 
 [console]
 enabled = true
-colors = true
+colors = "auto"
+errors_to_stderr = false
 
 [memory]
 enabled = false
@@ -30,6 +31,7 @@ max_file_size_bytes = 0
 rotate_daily = true
 #  Kasowanie plikow logow starszych niz N dni (0 = wylaczona)
 retention_days = 0
+flush_every_n = 1
 
 [branches]
 #  "App.Network" = { level = "TRACE", verbose = true }
@@ -44,6 +46,7 @@ allow_critical = true
 auto_mask_keys = true
 #  Maksymalna dlugosc wiadomosci w bajtach (UTF-8 safe; 0 = bez limitu).
 max_message_length = 4096
+max_field_value_length = 512
 #  Dodatkowe wlasne klucze dopisywane do domyslnej listy:
 sensitive_keys = []
 
@@ -55,3 +58,5 @@ window_ms = 1000
 dedup_window_ms = 0
 #  Opcjonalna kolejka asynchroniczna + watek roboczy.
 async_mode = false
+async_overflow = "drop_newest"
+flush_interval_ms = 0

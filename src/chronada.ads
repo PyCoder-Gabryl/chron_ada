@@ -39,6 +39,10 @@ package ChronAda is
    --  Gotowe profile pracy aplikacji.
    type Mode_Type is (Mode_Dev, Mode_Test, Mode_Prod, Mode_Simulation_Prod);
 
+   type Color_Mode_Type is (Color_Auto, Color_Always, Color_Never);
+
+   type Async_Overflow_Policy is (Overflow_Drop_Newest, Overflow_Block);
+
    subtype Memory_Capacity is Positive range 1 .. 100_000;
    Default_Memory_Capacity : constant Memory_Capacity := 1_000;
 
@@ -98,6 +102,8 @@ package ChronAda is
 
    procedure Set_Max_Message_Length (Max_Length : in Natural);
 
+   procedure Set_Max_Field_Value_Length (Max_Length : in Natural);
+
    procedure Set_Auto_Mask_Keys (Enabled : in Boolean);
 
    procedure Add_Sensitive_Key (Key : in String);
@@ -120,6 +126,13 @@ package ChronAda is
      with Volatile_Function;
 
    function Async_Queue_Depth return Natural
+     with Volatile_Function;
+
+   procedure Set_Async_Overflow_Policy (Policy : in Async_Overflow_Policy);
+
+   procedure Set_Flush_Interval_Ms (Interval_Ms : in Natural);
+
+   function Async_Dropped_Overflow return Natural
      with Volatile_Function;
 
    type Log_Hook_Access is access procedure
@@ -201,6 +214,19 @@ package ChronAda is
      with Volatile_Function;
 
    procedure Set_Console_Enabled (Enabled : in Boolean);
+
+   procedure Set_Color_Mode (Mode : in Color_Mode_Type);
+
+   function Current_Color_Mode return Color_Mode_Type
+     with Volatile_Function;
+
+   procedure Set_Errors_To_Stderr (Enabled : in Boolean);
+
+   procedure Apply_Env_Level
+     with SPARK_Mode => Off;
+
+   procedure Apply_Level_Spec (Spec : in String)
+     with SPARK_Mode => Off;
 
    procedure Set_Time_Fraction (Enabled : in Boolean);
 

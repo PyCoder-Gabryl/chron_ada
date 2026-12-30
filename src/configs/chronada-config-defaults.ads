@@ -37,12 +37,16 @@ package ChronAda.Config.Defaults is
       File_Prefix         => Ada.Strings.Unbounded.Null_Unbounded_String,
       Max_File_Size_Bytes => 0,
       Rotate_Daily        => True,
-      Retention_Days      => 0);
+      Retention_Days      => 0,
+      Flush_Every_N       => 1);
 
    type Baseline_Config is record
       Mode                 : Mode_Type                   := Default_Mode;
       Min_Level            : Level_Type                  := Default_Min_Level;
       Use_Colors           : Boolean                     := Default_Use_Colors;
+      Has_Color_Mode       : Boolean                     := False;
+      Color_Mode           : Color_Mode_Type             := Color_Auto;
+      Errors_To_Stderr     : Boolean                     := False;
       Use_Console          : Boolean                     := Default_Use_Console;
       Use_Memory           : Boolean                     := Default_Use_Memory;
       Memory_Max_Entries   : Memory_Capacity             := Default_Memory_Max_Entries;

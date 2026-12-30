@@ -17,6 +17,7 @@ with Ada.Command_Line;
 with Ada.Directories;
 with Ada.Exceptions;
 with Ada.Strings.Fixed;
+with Interfaces.C;
 
 package body ChronAda.Sinks is
    pragma SPARK_Mode (Off);
@@ -25,6 +26,7 @@ package body ChronAda.Sinks is
    use type Ada.Calendar.Time;
    use type Ada.Directories.File_Kind;
    use type Ada.Directories.File_Size;
+   use type Interfaces.C.int;
 
    subtype Timestamp_String is String (1 .. 19);
 
@@ -32,6 +34,11 @@ package body ChronAda.Sinks is
    Ansi_Reset : constant String    := Esc_Char & "[0m";
 
    --  Deklaracje zapowiadające procedur pomocniczych wymagane przez -gnatys.
+   function C_Isatty (Fd : in Interfaces.C.int) return Interfaces.C.int
+     with Import, Convention => C, External_Name => "isatty";
+   function Should_Use_Colors
+     (Mode      : in Color_Mode_Type;
+      Target_Fd : in Interfaces.C.int) return Boolean;
    function Level_Color (Level : in Level_Type) return String;
    function Format_Extension (Fmt : in File_Format_Type) return String;
    function Is_Log_Extension (Ext : in String) return Boolean;
@@ -83,11 +90,12 @@ package body ChronAda.Sinks is
       Bucket : in     Level_Bucket_Type;
       Stamp  : in     Ada.Calendar.Time);
    procedure Write_To_Format
-     (Self   : in out File_Sink;
-      Fmt    : in     File_Format_Type;
-      Bucket : in     Level_Bucket_Type;
-      Stamp  : in     Ada.Calendar.Time;
-      Line   : in     String);
+     (Self        : in out File_Sink;
+      Fmt         : in     File_Format_Type;
+      Bucket      : in     Level_Bucket_Type;
+      Stamp       : in     Ada.Calendar.Time;
+      Line        : in     String;
+      Force_Flush : in     Boolean);
    procedure Run_Retention
      (Self : in File_Sink;
       Dir  : in String;
@@ -97,6 +105,17 @@ package body ChronAda.Sinks is
    --  =========================================================================
    --  POMOCNICZE FUNKCJE WEWNĘTRZNE
    --  =========================================================================
+
+   function Should_Use_Colors
+     (Mode      : in Color_Mode_Type;
+      Target_Fd : in Interfaces.C.int) return Boolean is
+   begin
+      case Mode is
+         when Color_Always => return True;
+         when Color_Never  => return False;
+         when Color_Auto   => return C_Isatty (Target_Fd) /= 0;
+      end case;
+   end Should_Use_Colors;
 
    function Level_Color (Level : in Level_Type) return String is
    begin
@@ -584,11 +603,12 @@ package body ChronAda.Sinks is
    end Rotate_Slot;
 
    procedure Write_To_Format
-     (Self   : in out File_Sink;
-      Fmt    : in     File_Format_Type;
-      Bucket : in     Level_Bucket_Type;
-      Stamp  : in     Ada.Calendar.Time;
-      Line   : in     String)
+     (Self        : in out File_Sink;
+      Fmt         : in     File_Format_Type;
+      Bucket      : in     Level_Bucket_Type;
+      Stamp       : in     Ada.Calendar.Time;
+      Line        : in     String;
+      Force_Flush : in     Boolean)
    is
       Line_Bytes : constant Natural := Line'Length + 1;
    begin
@@ -617,7 +637,14 @@ package body ChronAda.Sinks is
 
       begin
          Ada.Text_IO.Put_Line (File => Self.Slots (Fmt, Bucket).File, Item => Line);
-         Ada.Text_IO.Flush (File => Self.Slots (Fmt, Bucket).File);
+         Self.Slots (Fmt, Bucket).Pending_Flush := Self.Slots (Fmt, Bucket).Pending_Flush + 1;
+         if Force_Flush
+           or else Self.Options.Flush_Every_N = 1
+           or else Self.Slots (Fmt, Bucket).Pending_Flush >= Self.Options.Flush_Every_N
+         then
+            Ada.Text_IO.Flush (File => Self.Slots (Fmt, Bucket).File);
+            Self.Slots (Fmt, Bucket).Pending_Flush := 0;
+         end if;
          Self.Slots (Fmt, Bucket).Bytes_Written :=
            Self.Slots (Fmt, Bucket).Bytes_Written + Line_Bytes;
       exception
@@ -687,8 +714,32 @@ package body ChronAda.Sinks is
      (Self       : in out Console_Sink;
       Use_Colors : in     Boolean) is
    begin
-      Self.Colors_Enabled := Use_Colors;
+      Self.Color_Mode := (if Use_Colors then Color_Always else Color_Never);
    end Set_Colors;
+
+   procedure Set_Color_Mode
+     (Self : in out Console_Sink;
+      Mode : in     Color_Mode_Type) is
+   begin
+      Self.Color_Mode := Mode;
+   end Set_Color_Mode;
+
+   function Get_Color_Mode (Self : in Console_Sink) return Color_Mode_Type is
+   begin
+      return Self.Color_Mode;
+   end Get_Color_Mode;
+
+   procedure Set_Errors_To_Stderr
+     (Self    : in out Console_Sink;
+      Enabled : in     Boolean) is
+   begin
+      Self.Errors_To_Stderr := Enabled;
+   end Set_Errors_To_Stderr;
+
+   function Get_Errors_To_Stderr (Self : in Console_Sink) return Boolean is
+   begin
+      return Self.Errors_To_Stderr;
+   end Get_Errors_To_Stderr;
 
    procedure Set_Time_Fraction
      (Self    : in out Console_Sink;
@@ -701,15 +752,19 @@ package body ChronAda.Sinks is
      (Self : in out Console_Sink;
       Rec  : in     ChronAda.Records.Log_Record)
    is
-      Line : constant String := Self.Formatter.Format (Rec);
+      Line      : constant String           := Self.Formatter.Format (Rec);
+      To_Stderr : constant Boolean          := Self.Errors_To_Stderr and then Rec.Level >= Level_Error;
+      Target_Fd : constant Interfaces.C.int := (if To_Stderr then 2 else 1);
+      Out_File  : constant Ada.Text_IO.File_Access :=
+        (if To_Stderr then Ada.Text_IO.Standard_Error else Ada.Text_IO.Standard_Output);
    begin
-      if Self.Colors_Enabled then
+      if Should_Use_Colors (Self.Color_Mode, Target_Fd) then
          Ada.Text_IO.Put_Line
-           (File => Ada.Text_IO.Standard_Output,
+           (File => Out_File.all,
             Item => Level_Color (Rec.Level) & Line & Ansi_Reset);
       else
          Ada.Text_IO.Put_Line
-           (File => Ada.Text_IO.Standard_Output,
+           (File => Out_File.all,
             Item => Line);
       end if;
    end Write;
@@ -718,6 +773,7 @@ package body ChronAda.Sinks is
       pragma Unreferenced (Self);
    begin
       Ada.Text_IO.Flush (File => Ada.Text_IO.Standard_Output);
+      Ada.Text_IO.Flush (File => Ada.Text_IO.Standard_Error);
    exception
       when others =>
          null;
@@ -892,9 +948,9 @@ package body ChronAda.Sinks is
          declare
             Line : constant String := Self.Plain_Fmt.Format (Rec);
          begin
-            Write_To_Format (Self, Format_Plain, Bucket, Rec.Timestamp, Line);
+            Write_To_Format (Self, Format_Plain, Bucket, Rec.Timestamp, Line, Rec.Level >= Level_Error);
             if Mirror_Err then
-               Write_To_Format (Self, Format_Plain, Bucket_Error, Rec.Timestamp, Line);
+               Write_To_Format (Self, Format_Plain, Bucket_Error, Rec.Timestamp, Line, True);
             end if;
          end;
       end if;
@@ -903,9 +959,9 @@ package body ChronAda.Sinks is
          declare
             Line : constant String := Self.Json_Fmt.Format (Rec);
          begin
-            Write_To_Format (Self, Format_Json, Bucket, Rec.Timestamp, Line);
+            Write_To_Format (Self, Format_Json, Bucket, Rec.Timestamp, Line, Rec.Level >= Level_Error);
             if Mirror_Err then
-               Write_To_Format (Self, Format_Json, Bucket_Error, Rec.Timestamp, Line);
+               Write_To_Format (Self, Format_Json, Bucket_Error, Rec.Timestamp, Line, True);
             end if;
          end;
       end if;
@@ -914,9 +970,9 @@ package body ChronAda.Sinks is
          declare
             Line : constant String := Self.Logfmt_Fmt.Format (Rec);
          begin
-            Write_To_Format (Self, Format_Logfmt, Bucket, Rec.Timestamp, Line);
+            Write_To_Format (Self, Format_Logfmt, Bucket, Rec.Timestamp, Line, Rec.Level >= Level_Error);
             if Mirror_Err then
-               Write_To_Format (Self, Format_Logfmt, Bucket_Error, Rec.Timestamp, Line);
+               Write_To_Format (Self, Format_Logfmt, Bucket_Error, Rec.Timestamp, Line, True);
             end if;
          end;
       end if;
@@ -931,6 +987,7 @@ package body ChronAda.Sinks is
             then
                begin
                   Ada.Text_IO.Flush (File => Self.Slots (Fmt, Bucket).File);
+                  Self.Slots (Fmt, Bucket).Pending_Flush := 0;
                exception
                   when others =>
                      null;

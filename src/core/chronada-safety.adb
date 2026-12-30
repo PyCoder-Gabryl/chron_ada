@@ -31,6 +31,8 @@ package body ChronAda.Safety is
       procedure Next_Seq (Val : out Natural);
       procedure Set_Max_Len (Max_Length : in Natural);
       function Get_Max_Len return Natural;
+      procedure Set_Max_Field_Len (Max_Length : in Natural);
+      function Get_Max_Field_Len return Natural;
       procedure Set_Mask (Enabled : in Boolean);
       function Get_Mask return Boolean;
       procedure Reset_Keys;
@@ -40,6 +42,7 @@ package body ChronAda.Safety is
       Initialized : Boolean          := False;
       Run_Seq     : Natural          := 0;
       Max_Len     : Natural          := Default_Max_Message_Length;
+      Max_Fld_Len : Natural          := Default_Max_Field_Value_Length;
       Auto_Mask   : Boolean          := True;
       Keys        : Key_Vectors.Vector;
    end Security_State;
@@ -120,6 +123,16 @@ package body ChronAda.Safety is
       begin
          return Max_Len;
       end Get_Max_Len;
+
+      procedure Set_Max_Field_Len (Max_Length : in Natural) is
+      begin
+         Max_Fld_Len := Max_Length;
+      end Set_Max_Field_Len;
+
+      function Get_Max_Field_Len return Natural is
+      begin
+         return Max_Fld_Len;
+      end Get_Max_Field_Len;
 
       procedure Set_Mask (Enabled : in Boolean) is
       begin
@@ -231,6 +244,16 @@ package body ChronAda.Safety is
       return Security_State.Get_Max_Len;
    end Get_Max_Message_Length;
 
+   procedure Set_Max_Field_Value_Length (Max_Length : in Natural) is
+   begin
+      Security_State.Set_Max_Field_Len (Max_Length);
+   end Set_Max_Field_Value_Length;
+
+   function Get_Max_Field_Value_Length return Natural is
+   begin
+      return Security_State.Get_Max_Field_Len;
+   end Get_Max_Field_Value_Length;
+
    procedure Set_Auto_Mask (Enabled : in Boolean) is
    begin
       Security_State.Set_Mask (Enabled);
@@ -257,17 +280,25 @@ package body ChronAda.Safety is
    end Is_Sensitive_Key;
 
    function Sanitize_Fields (Fields : in Field_Array) return Field_Array is
-      Result : Field_Array (Fields'Range) := Fields;
+      Result    : Field_Array (Fields'Range) := Fields;
+      Mask_On   : constant Boolean := Security_State.Get_Mask;
+      Fld_Limit : constant Natural := Security_State.Get_Max_Field_Len;
    begin
-      if not Security_State.Get_Mask then
-         return Result;
-      end if;
-
       for Idx in Result'Range loop
-         if not Is_Sensitive (Result (Idx))
+         if Mask_On
+           and then not Is_Sensitive (Result (Idx))
            and then Is_Sensitive_Key (Key_Of (Result (Idx)))
          then
             Result (Idx) := Secret (Key_Of (Result (Idx)), Value_Of (Result (Idx)));
+         elsif Fld_Limit > 0
+           and then not Is_Sensitive (Result (Idx))
+           and then Kind_Of (Result (Idx)) = Field_String
+           and then Key_Of (Result (Idx)) /= "exc_info"
+           and then Value_Of (Result (Idx))'Length > Fld_Limit
+         then
+            Result (Idx) := KV
+              (Key_Of (Result (Idx)),
+               Truncate_UTF8_Safe (Value_Of (Result (Idx)), Fld_Limit));
          end if;
       end loop;
 

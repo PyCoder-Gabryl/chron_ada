@@ -126,7 +126,8 @@ package body Test_Formats_And_Rotation is
          File_Prefix         => To_Unbounded_String ("chron"),
          Max_File_Size_Bytes => 120,
          Rotate_Daily        => True,
-         Retention_Days      => 0);
+         Retention_Days      => 0,
+         Flush_Every_N       => 1);
       Rec_Info : constant ChronAda.Records.Log_Record :=
         ChronAda.Records.Make_Record
           (Timestamp   => Stamp,

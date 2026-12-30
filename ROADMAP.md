@@ -17,12 +17,12 @@
 - [x] *Punkt kontrolny:* testy AUnit + `make check && make prove-l1` + atomowy commit
 
 ### Paczka 1.1-B — Konsola, środowisko i wydajność zapisu
-- [ ] `colors = "auto" | "always" | "never"` (automatyczne wykrywanie terminala `isatty`)
-- [ ] `errors_to_stderr = true` (`ERROR`/`CRITICAL` na `stderr`, reszta na `stdout`)
-- [ ] `CHRON_LOG_LEVEL` ze składnią per gałąź (`"info,App.Network=debug,App.UI=error"`)
-- [ ] Polityka pełnej kolejki (`async_overflow = "block" | "drop_newest"`) + interwałowy `flush` + batching (`flush_every_n`; `ERROR`/`CRITICAL` zawsze natychmiast)
-- [ ] Limit długości pojedynczych wartości pól `KV` (UTF-8 safe)
-- [ ] *Punkt kontrolny:* testy AUnit + `make check && make prove-l1` + atomowy commit
+- [x] `colors = "auto" | "always" | "never"` (automatyczne wykrywanie terminala `isatty`)
+- [x] `errors_to_stderr = true` (`ERROR`/`CRITICAL` na `stderr`, reszta na `stdout`)
+- [x] `CHRON_LOG_LEVEL` ze składnią per gałąź (`"info,App.Network=debug,App.UI=error"`)
+- [x] Polityka pełnej kolejki (`async_overflow = "block" | "drop_newest"`) + interwałowy `flush` + batching (`flush_every_n`; `ERROR`/`CRITICAL` zawsze natychmiast)
+- [x] Limit długości pojedynczych wartości pól `KV` (UTF-8 safe)
+- [x] *Punkt kontrolny:* testy AUnit + `make check && make prove-l1` + atomowy commit
 
 ### Paczka 1.1-C — Diagnostyka, bezpieczeństwo i dysk
 - [ ] Flight Recorder / Ring Buffer (zrzut ostatnich `N` wpisów `DEBUG`/`TRACE` w pamięci przy `ERROR`/`CRITICAL`)

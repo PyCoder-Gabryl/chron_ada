@@ -19,6 +19,7 @@ package ChronAda.Safety is
    pragma SPARK_Mode (Off);
 
    Default_Max_Message_Length : constant Natural := 4_096;
+   Default_Max_Field_Value_Length : constant Natural := 512;
    Truncated_Suffix           : constant String  := "...[truncated]";
 
    --  Generuje krótki, sortowalny identyfikator uruchomienia (np. 20261229T023501-0001).
@@ -33,6 +34,10 @@ package ChronAda.Safety is
    --  Zarządzanie limitem długości wiadomości (0 = bez limitu).
    procedure Set_Max_Message_Length (Max_Length : in Natural);
    function Get_Max_Message_Length return Natural;
+
+   --  Limit dlugosci pojedynczej wartosci pola KV typu Field_String (0 = bez limitu).
+   procedure Set_Max_Field_Value_Length (Max_Length : in Natural);
+   function Get_Max_Field_Value_Length return Natural;
 
    --  Automatyczne maskowanie pól na podstawie nazwy klucza.
    procedure Set_Auto_Mask (Enabled : in Boolean);

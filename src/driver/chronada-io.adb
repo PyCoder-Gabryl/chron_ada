@@ -62,10 +62,16 @@ package body ChronAda.IO is
       function Is_Opened return Boolean;
       procedure Set_Async (Enabled : in Boolean);
       function Get_Async return Boolean;
+      procedure Set_Overflow (Policy : in Async_Overflow_Policy);
+      function Get_Overflow return Async_Overflow_Policy;
+      procedure Set_Flush_Ms (Ms : in Natural);
+      function Get_Flush_Ms return Natural;
    private
-      Console_Active : Boolean          := True;
-      Session_Opened : Boolean          := False;
-      Async_Enabled  : Boolean          := False;
+      Console_Active  : Boolean               := True;
+      Session_Opened  : Boolean               := False;
+      Async_Enabled   : Boolean               := False;
+      Overflow_Policy : Async_Overflow_Policy := Overflow_Drop_Newest;
+      Flush_Ms        : Natural               := 0;
       Memory_Active  : Boolean          := False;
       Current_Mode   : Mode_Type        := Mode_Dev;
       Run_Id         : Unbounded_String := Null_Unbounded_String;
@@ -103,15 +109,20 @@ package body ChronAda.IO is
       procedure Enqueue
         (Rec      : in  ChronAda.Records.Log_Record;
          Accepted : out Boolean);
+      entry Enqueue_Blocking
+        (Rec      : in  ChronAda.Records.Log_Record;
+         Accepted : out Boolean);
       entry Dequeue
         (Rec      : out ChronAda.Records.Log_Record;
          Stop_Now : out Boolean);
       entry Wait_Empty;
       procedure Request_Stop;
       function Depth return Natural;
+      function Dropped_Count return Natural;
    private
       Items    : Record_Lists.List;
       Stopping : Boolean := False;
+      Dropped  : Natural := 0;
    end Async_Queue;
 
    task type Log_Worker_Type;
@@ -218,6 +229,26 @@ package body ChronAda.IO is
       begin
          return Async_Enabled;
       end Get_Async;
+
+      procedure Set_Overflow (Policy : in Async_Overflow_Policy) is
+      begin
+         Overflow_Policy := Policy;
+      end Set_Overflow;
+
+      function Get_Overflow return Async_Overflow_Policy is
+      begin
+         return Overflow_Policy;
+      end Get_Overflow;
+
+      procedure Set_Flush_Ms (Ms : in Natural) is
+      begin
+         Flush_Ms := Ms;
+      end Set_Flush_Ms;
+
+      function Get_Flush_Ms return Natural is
+      begin
+         return Flush_Ms;
+      end Get_Flush_Ms;
 
    end Runtime_State;
 
@@ -483,12 +514,26 @@ package body ChronAda.IO is
          Accepted : out Boolean) is
       begin
          if Natural (Items.Length) >= Max_Async_Queue then
+            Dropped  := Dropped + 1;
             Accepted := False;
          else
             Items.Append (Rec);
             Accepted := True;
          end if;
       end Enqueue;
+
+      entry Enqueue_Blocking
+        (Rec      : in  ChronAda.Records.Log_Record;
+         Accepted : out Boolean)
+        when Natural (Items.Length) < Max_Async_Queue or else Stopping is
+      begin
+         if Stopping then
+            Accepted := False;
+         else
+            Items.Append (Rec);
+            Accepted := True;
+         end if;
+      end Enqueue_Blocking;
 
       entry Dequeue
         (Rec      : out ChronAda.Records.Log_Record;
@@ -519,16 +564,40 @@ package body ChronAda.IO is
          return Natural (Items.Length);
       end Depth;
 
+      function Dropped_Count return Natural is
+      begin
+         return Dropped;
+      end Dropped_Count;
+
    end Async_Queue;
 
    task body Log_Worker_Type is
-      Rec      : ChronAda.Records.Log_Record;
-      Stop_Now : Boolean := False;
+      Rec         : ChronAda.Records.Log_Record;
+      Stop_Now    : Boolean := False;
+      Interval_Ms : Natural := 0;
    begin
       loop
-         Async_Queue.Dequeue (Rec, Stop_Now);
-         exit when Stop_Now;
-         Dispatch_Record (Rec);
+         Interval_Ms := Runtime_State.Get_Flush_Ms;
+         if Interval_Ms > 0 then
+            select
+               Async_Queue.Dequeue (Rec, Stop_Now);
+               exit when Stop_Now;
+               Dispatch_Record (Rec);
+            or
+               delay Duration (Interval_Ms) / 1_000.0;
+               declare
+                  Lock_Guard : Lock_Guard_Type;
+                  pragma Unreferenced (Lock_Guard);
+               begin
+                  Default_File.Flush;
+                  Default_Console.Flush;
+               end;
+            end select;
+         else
+            Async_Queue.Dequeue (Rec, Stop_Now);
+            exit when Stop_Now;
+            Dispatch_Record (Rec);
+         end if;
       end loop;
    end Log_Worker_Type;
 
@@ -573,6 +642,31 @@ package body ChronAda.IO is
    begin
       return Async_Queue.Depth;
    end Async_Queue_Depth;
+
+   procedure Set_Async_Overflow_Policy (Policy : in Async_Overflow_Policy) is
+   begin
+      Runtime_State.Set_Overflow (Policy);
+   end Set_Async_Overflow_Policy;
+
+   function Get_Async_Overflow_Policy return Async_Overflow_Policy is
+   begin
+      return Runtime_State.Get_Overflow;
+   end Get_Async_Overflow_Policy;
+
+   procedure Set_Flush_Interval_Ms (Interval_Ms : in Natural) is
+   begin
+      Runtime_State.Set_Flush_Ms (Interval_Ms);
+   end Set_Flush_Interval_Ms;
+
+   function Get_Flush_Interval_Ms return Natural is
+   begin
+      return Runtime_State.Get_Flush_Ms;
+   end Get_Flush_Interval_Ms;
+
+   function Async_Dropped_Overflow return Natural is
+   begin
+      return Async_Queue.Dropped_Count;
+   end Async_Dropped_Overflow;
 
    function Previous_Crash_Details return String is
    begin
@@ -626,6 +720,34 @@ package body ChronAda.IO is
    begin
       Runtime_State.Set_Console (Enabled);
    end Set_Console_Enabled;
+
+   procedure Set_Color_Mode (Mode : in Color_Mode_Type) is
+      Lock_Guard : Lock_Guard_Type;
+      pragma Unreferenced (Lock_Guard);
+   begin
+      Default_Console.Set_Color_Mode (Mode);
+   end Set_Color_Mode;
+
+   function Get_Color_Mode return Color_Mode_Type is
+      Lock_Guard : Lock_Guard_Type;
+      pragma Unreferenced (Lock_Guard);
+   begin
+      return Default_Console.Get_Color_Mode;
+   end Get_Color_Mode;
+
+   procedure Set_Errors_To_Stderr (Enabled : in Boolean) is
+      Lock_Guard : Lock_Guard_Type;
+      pragma Unreferenced (Lock_Guard);
+   begin
+      Default_Console.Set_Errors_To_Stderr (Enabled);
+   end Set_Errors_To_Stderr;
+
+   function Get_Errors_To_Stderr return Boolean is
+      Lock_Guard : Lock_Guard_Type;
+      pragma Unreferenced (Lock_Guard);
+   begin
+      return Default_Console.Get_Errors_To_Stderr;
+   end Get_Errors_To_Stderr;
 
    procedure Set_Time_Fraction (Enabled : in Boolean) is
       Lock_Guard : Lock_Guard_Type;
@@ -889,9 +1011,17 @@ package body ChronAda.IO is
             declare
                Accepted : Boolean := False;
             begin
-               Async_Queue.Enqueue (Rec, Accepted);
-               if not Accepted then
-                  Dispatch_Record (Rec);
+               if Runtime_State.Get_Overflow = Overflow_Block then
+                  Async_Queue.Enqueue_Blocking (Rec, Accepted);
+                  if not Accepted then
+                     Dispatch_Record (Rec);
+                  end if;
+               else
+                  Async_Queue.Enqueue (Rec, Accepted);
+                  if not Accepted then
+                     ChronAda.Extensions.Record_Dropped_Limiter;
+                     return;
+                  end if;
                end if;
             end;
          else

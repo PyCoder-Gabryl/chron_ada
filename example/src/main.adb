@@ -15,6 +15,7 @@
 
 with Demo_Basics;
 with Demo_Config_Toml;
+with Demo_Console_Env_Perf;
 with Demo_Ergonomics;
 with Demo_Extensions_V1;
 with Demo_Formats_And_Files;
@@ -45,6 +46,7 @@ begin
    Demo_Extensions_V1.Run;
    Demo_Spans.Run;
    Demo_Ergonomics.Run;
+   Demo_Console_Env_Perf.Run;
 
    Log.Shutdown;
 end Main;

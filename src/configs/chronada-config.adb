@@ -14,6 +14,9 @@
 with Ada.Calendar;
 with Ada.Characters.Handling;
 with Ada.Directories;
+with Ada.Environment_Variables;
+with Ada.Strings;
+with Ada.Strings.Fixed;
 with Ada.Text_IO;
 with ChronAda.Config.Defaults;
 with ChronAda.Extensions;
@@ -152,6 +155,10 @@ package body ChronAda.Config is
       ChronAda.IO.Set_Memory_Sink
         (Enabled     => Cfg.Use_Memory,
          Max_Entries => Cfg.Memory_Max_Entries);
+      if Cfg.Has_Color_Mode then
+         ChronAda.IO.Set_Color_Mode (Cfg.Color_Mode);
+      end if;
+      ChronAda.IO.Set_Errors_To_Stderr (Cfg.Errors_To_Stderr);
       ChronAda.IO.Set_Time_Fraction (Cfg.Time_Fraction);
       ChronAda.IO.Set_Root_Verbose (Cfg.Verbose);
    end Apply_Baseline;
@@ -230,6 +237,15 @@ package body ChronAda.Config is
          File_Opts.File_Prefix := File_Tbl.Get ("file_prefix").As_Unbounded_String;
       end if;
       Read_Bool (File_Tbl, "rotate_daily", File_Opts.Rotate_Daily);
+      if File_Tbl.Has ("flush_every_n") and then File_Tbl.Get ("flush_every_n").Kind = TOML.TOML_Integer then
+         declare
+            Raw : constant TOML.Any_Integer := File_Tbl.Get ("flush_every_n").As_Integer;
+         begin
+            if Raw >= 1 and then Raw <= TOML.Any_Integer (Positive'Last) then
+               File_Opts.Flush_Every_N := Positive (Raw);
+            end if;
+         end;
+      end if;
 
       if File_Tbl.Has ("max_file_size_bytes")
         and then File_Tbl.Get ("max_file_size_bytes").Kind = TOML.TOML_Integer
@@ -374,7 +390,34 @@ package body ChronAda.Config is
             Console_Tbl : constant TOML.TOML_Value := Root.Get ("console");
          begin
             Read_Bool (Console_Tbl, "enabled", Cfg.Use_Console);
-            Read_Bool (Console_Tbl, "colors", Cfg.Use_Colors);
+            Read_Bool (Console_Tbl, "errors_to_stderr", Cfg.Errors_To_Stderr);
+            if Console_Tbl.Has ("colors") then
+               declare
+                  Cv : constant TOML.TOML_Value := Console_Tbl.Get ("colors");
+               begin
+                  if Cv.Kind = TOML.TOML_Boolean then
+                     Cfg.Use_Colors     := Cv.As_Boolean;
+                     Cfg.Has_Color_Mode := False;
+                  elsif Cv.Kind = TOML.TOML_String then
+                     declare
+                        Mode_Str : constant String := Ada.Characters.Handling.To_Lower (Cv.As_String);
+                     begin
+                        if Mode_Str = "auto" then
+                           Cfg.Color_Mode     := Color_Auto;
+                           Cfg.Has_Color_Mode := True;
+                        elsif Mode_Str = "always" then
+                           Cfg.Color_Mode     := Color_Always;
+                           Cfg.Has_Color_Mode := True;
+                           Cfg.Use_Colors     := True;
+                        elsif Mode_Str = "never" then
+                           Cfg.Color_Mode     := Color_Never;
+                           Cfg.Has_Color_Mode := True;
+                           Cfg.Use_Colors     := False;
+                        end if;
+                     end;
+                  end if;
+               end;
+            end if;
          end;
       end if;
 
@@ -407,6 +450,7 @@ package body ChronAda.Config is
       ChronAda.Safety.Reset_Sensitive_Keys;
       ChronAda.Safety.Set_Auto_Mask (True);
       ChronAda.Safety.Set_Max_Message_Length (ChronAda.Safety.Default_Max_Message_Length);
+      ChronAda.Safety.Set_Max_Field_Value_Length (ChronAda.Safety.Default_Max_Field_Value_Length);
 
       if Root.Has ("security") and then Root.Get ("security").Kind = TOML.TOML_Table then
          declare
@@ -424,6 +468,18 @@ package body ChronAda.Config is
                begin
                   if Raw >= 0 and then Raw <= TOML.Any_Integer (Natural'Last) then
                      ChronAda.Safety.Set_Max_Message_Length (Natural (Raw));
+                  end if;
+               end;
+            end if;
+
+            if Sec_Tbl.Has ("max_field_value_length")
+              and then Sec_Tbl.Get ("max_field_value_length").Kind = TOML.TOML_Integer
+            then
+               declare
+                  Raw : constant TOML.Any_Integer := Sec_Tbl.Get ("max_field_value_length").As_Integer;
+               begin
+                  if Raw >= 0 and then Raw <= TOML.Any_Integer (Natural'Last) then
+                     ChronAda.Safety.Set_Max_Field_Value_Length (Natural (Raw));
                   end if;
                end;
             end if;
@@ -482,6 +538,27 @@ package body ChronAda.Config is
             end if;
 
             ChronAda.Limiter.Configure (Opts);
+            if T_Tbl.Has ("async_overflow") and then T_Tbl.Get ("async_overflow").Kind = TOML.TOML_String then
+               declare
+                  Pol : constant String := Ada.Characters.Handling.To_Lower
+                    (T_Tbl.Get ("async_overflow").As_String);
+               begin
+                  if Pol = "block" then
+                     ChronAda.IO.Set_Async_Overflow_Policy (Overflow_Block);
+                  elsif Pol = "drop_newest" then
+                     ChronAda.IO.Set_Async_Overflow_Policy (Overflow_Drop_Newest);
+                  end if;
+               end;
+            end if;
+            if T_Tbl.Has ("flush_interval_ms") and then T_Tbl.Get ("flush_interval_ms").Kind = TOML.TOML_Integer then
+               declare
+                  Raw : constant TOML.Any_Integer := T_Tbl.Get ("flush_interval_ms").As_Integer;
+               begin
+                  if Raw >= 0 and then Raw <= TOML.Any_Integer (Natural'Last) then
+                     ChronAda.IO.Set_Flush_Interval_Ms (Natural (Raw));
+                  end if;
+               end;
+            end if;
             Read_Bool (T_Tbl, "async_mode", Async_On);
             ChronAda.IO.Set_Async_Mode (Async_On);
          end;
@@ -496,6 +573,8 @@ package body ChronAda.Config is
       if Root.Has ("focus") then
          Apply_Focus (Root.Get ("focus"));
       end if;
+
+      Apply_Env_Level;
    end Apply_Parsed_Root;
 
    --  =========================================================================
@@ -574,6 +653,64 @@ package body ChronAda.Config is
    --  =========================================================================
    --  ŁADOWANIE KONFIGURACJI TOML I HOT-RELOAD
    --  =========================================================================
+
+   procedure Apply_Level_Spec (Spec : in String) is
+      Start : Positive := Spec'First;
+      Comma : Natural  := 0;
+      Stop  : Natural  := 0;
+   begin
+      if Spec'Length = 0 then
+         return;
+      end if;
+
+      while Start <= Spec'Last loop
+         Comma := Ada.Strings.Fixed.Index (Spec (Start .. Spec'Last), ",");
+         Stop  := (if Comma = 0 then Spec'Last else Comma - 1);
+
+         if Stop >= Start then
+            declare
+               Token : constant String := Ada.Strings.Fixed.Trim (Spec (Start .. Stop), Ada.Strings.Both);
+               Eq    : constant Natural := Ada.Strings.Fixed.Index (Token, "=");
+               Ok    : Boolean := False;
+               Lv    : Level_Type := Level_Info;
+            begin
+               if Token'Length > 0 then
+                  if Eq = 0 then
+                     Lv := Parse_Level (Token, Ok);
+                     if Ok then
+                        ChronAda.Hierarchy.Set_Root_Level (Lv);
+                     end if;
+                  elsif Eq > Token'First and then Eq < Token'Last then
+                     declare
+                        Branch : constant String := Ada.Strings.Fixed.Trim
+                          (Token (Token'First .. Eq - 1), Ada.Strings.Both);
+                        Lv_Str : constant String := Ada.Strings.Fixed.Trim
+                          (Token (Eq + 1 .. Token'Last), Ada.Strings.Both);
+                     begin
+                        Lv := Parse_Level (Lv_Str, Ok);
+                        if Ok and then Branch'Length > 0 then
+                           ChronAda.Hierarchy.Set_Branch_Level (Branch, Lv);
+                        end if;
+                     end;
+                  end if;
+               end if;
+            end;
+         end if;
+
+         exit when Comma = 0;
+         Start := Comma + 1;
+      end loop;
+   end Apply_Level_Spec;
+
+   procedure Apply_Env_Level is
+   begin
+      if Ada.Environment_Variables.Exists ("CHRON_LOG_LEVEL") then
+         Apply_Level_Spec (Ada.Environment_Variables.Value ("CHRON_LOG_LEVEL"));
+      end if;
+   exception
+      when others =>
+         null;
+   end Apply_Env_Level;
 
    procedure Apply_Defaults (Mode : in Mode_Type := Mode_Dev) is
       Cfg : constant Defaults.Baseline_Config := Defaults.For_Mode (Mode);

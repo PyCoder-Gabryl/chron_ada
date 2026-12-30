@@ -21,6 +21,9 @@ package body ChronAda.Config.Defaults is
               (Mode                 => Mode_Dev,
                Min_Level            => Level_Debug,
                Use_Colors           => True,
+               Has_Color_Mode       => True,
+               Color_Mode           => Color_Auto,
+               Errors_To_Stderr     => False,
                Use_Console          => True,
                Use_Memory           => False,
                Memory_Max_Entries   => Default_Memory_Max_Entries,
@@ -33,6 +36,9 @@ package body ChronAda.Config.Defaults is
               (Mode                 => Mode_Test,
                Min_Level            => Level_Trace,
                Use_Colors           => False,
+               Has_Color_Mode       => False,
+               Color_Mode           => Color_Never,
+               Errors_To_Stderr     => False,
                Use_Console          => False,
                Use_Memory           => True,
                Memory_Max_Entries   => Default_Memory_Max_Entries,
@@ -45,6 +51,9 @@ package body ChronAda.Config.Defaults is
               (Mode                 => Mode_Prod,
                Min_Level            => Level_Info,
                Use_Colors           => False,
+               Has_Color_Mode       => False,
+               Color_Mode           => Color_Never,
+               Errors_To_Stderr     => False,
                Use_Console          => True,
                Use_Memory           => False,
                Memory_Max_Entries   => Default_Memory_Max_Entries,
@@ -60,12 +69,16 @@ package body ChronAda.Config.Defaults is
                   File_Prefix         => Ada.Strings.Unbounded.Null_Unbounded_String,
                   Max_File_Size_Bytes => 0,
                   Rotate_Daily        => True,
-                  Retention_Days      => 0));
+                  Retention_Days      => 0,
+                  Flush_Every_N       => 1));
          when Mode_Simulation_Prod =>
             return
               (Mode                 => Mode_Simulation_Prod,
                Min_Level            => Level_Info,
                Use_Colors           => False,
+               Has_Color_Mode       => False,
+               Color_Mode           => Color_Never,
+               Errors_To_Stderr     => False,
                Use_Console          => True,
                Use_Memory           => False,
                Memory_Max_Entries   => Default_Memory_Max_Entries,
@@ -84,7 +97,8 @@ package body ChronAda.Config.Defaults is
                   File_Prefix         => Ada.Strings.Unbounded.To_Unbounded_String ("sim"),
                   Max_File_Size_Bytes => 0,
                   Rotate_Daily        => True,
-                  Retention_Days      => 0));
+                  Retention_Days      => 0,
+                  Flush_Every_N       => 1));
       end case;
    end For_Mode;
 

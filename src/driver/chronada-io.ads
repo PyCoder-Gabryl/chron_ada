@@ -46,6 +46,16 @@ package ChronAda.IO is
 
    function Async_Queue_Depth return Natural;
 
+   procedure Set_Async_Overflow_Policy (Policy : in Async_Overflow_Policy);
+
+   function Get_Async_Overflow_Policy return Async_Overflow_Policy;
+
+   procedure Set_Flush_Interval_Ms (Interval_Ms : in Natural);
+
+   function Get_Flush_Interval_Ms return Natural;
+
+   function Async_Dropped_Overflow return Natural;
+
    procedure Set_Mode (Mode : in Mode_Type);
 
    function Get_Mode return Mode_Type;
@@ -55,6 +65,14 @@ package ChronAda.IO is
    function Get_Min_Level return Level_Type;
 
    procedure Set_Console_Enabled (Enabled : in Boolean);
+
+   procedure Set_Color_Mode (Mode : in Color_Mode_Type);
+
+   function Get_Color_Mode return Color_Mode_Type;
+
+   procedure Set_Errors_To_Stderr (Enabled : in Boolean);
+
+   function Get_Errors_To_Stderr return Boolean;
 
    procedure Set_Time_Fraction (Enabled : in Boolean);
 
