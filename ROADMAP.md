@@ -1,16 +1,8 @@
 # ChronAda — Roadmapa prac
 
-> Zrealizowany zakres wersji `0.1.0` (Paczki 1–8) oraz spany RAII znajdują się w
+> Zrealizowany zakres wersji `1.0.0` znajdują się w
 > [`doc/changelogs/CHANGELOG-1.0.0.md`](doc/changelogs/CHANGELOG-1.0.0.md).
 > Poniżej znajdują się wyłącznie **planowane prace**.
-
----
-
-## Wersja `1.0.0` — Domknięcie jakości i wydanie
-
-- [ ] **Finalizacja wydania `1.0.0`**
-  - [ ] Końcowy przegląd testów i dokumentacji przez autora
-  - [ ] Podbicie `alire.toml` do `1.0.0` oraz utworzenie tagu `v1.0.0`
 
 ---
 

@@ -6,7 +6,7 @@
   <img src="https://img.shields.io/badge/Ada-2022-blue?logo=ada" alt="Ada 2022" />
   <img src="https://img.shields.io/badge/SPARK-L2%20proved-brightgreen" alt="SPARK L2" />
   <img src="https://img.shields.io/badge/AUnit-35%2F35%20passing-success" alt="AUnit" />
-  <img src="https://img.shields.io/badge/version-0.1.0-informational" alt="Version" />
+  <img src="https://img.shields.io/badge/version-1.0.0-blue" alt="Version" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-lightgrey" alt="License" />
   <a href="https://github.com/PyCoder-Gabryl/chron_ada/actions/workflows/ci.yml"><img src="https://github.com/PyCoder-Gabryl/chron_ada/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
 </p>
@@ -17,7 +17,7 @@ Modułowa, wielowątkowo bezpieczna biblioteka logowania dla języka **Ada 2022*
 
 > **English version:** [README-en.md](README-en.md)
 >
-> **Status projektu:** wersja robocza `0.1.0` (przed przeglądem dokumentacji i pakietyzacją `1.0.0`).
+> **Status projektu:** wydanie stabilne `1.0.0`.
 
 ---
 

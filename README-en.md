@@ -6,7 +6,7 @@
   <img src="https://img.shields.io/badge/Ada-2022-blue?logo=ada" alt="Ada 2022" />
   <img src="https://img.shields.io/badge/SPARK-L2%20proved-brightgreen" alt="SPARK L2" />
   <img src="https://img.shields.io/badge/AUnit-35%2F35%20passing-success" alt="AUnit" />
-  <img src="https://img.shields.io/badge/version-0.1.0-informational" alt="Version" />
+  <img src="https://img.shields.io/badge/version-1.0.0-blue" alt="Version" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-lightgrey" alt="License" />
   <a href="https://github.com/PyCoder-Gabryl/chron_ada/actions/workflows/ci.yml"><img src="https://github.com/PyCoder-Gabryl/chron_ada/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
 </p>
@@ -17,7 +17,7 @@ A modular, thread-safe logging library for **Ada 2022** with **SPARK** verificat
 
 > **Wersja polska:** [README.md](README.md)
 >
-> **Project status:** working version `0.1.0` (final polish before `1.0.0`).
+> **Project status:** stable release `1.0.0`.
 
 ---
 
