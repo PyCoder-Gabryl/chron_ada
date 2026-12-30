@@ -8,10 +8,9 @@
 
 ## Wersja `1.0.0` — Domknięcie jakości i wydanie
 
-- [ ] **GitHub Actions CI i pakietyzacja Alire**
-  - [ ] Workflow CI (Linux / macOS): `make check && make test-aunit && make prove-l1`
-  - [ ] Końcowy przegląd testów i dokumentacji
-  - [ ] Podbicie `alire.toml` do `1.0.0` oraz tag `v1.0.0`
+- [ ] **Finalizacja wydania `1.0.0`**
+  - [ ] Końcowy przegląd testów i dokumentacji przez autora
+  - [ ] Podbicie `alire.toml` do `1.0.0` oraz utworzenie tagu `v1.0.0`
 
 ---
 

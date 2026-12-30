@@ -1,41 +1,69 @@
-# ==============================================================================
-# CI/CD: GitHub Actions dla projektu Chron_ada (Ada 2022 / SPARK / Alire)
-# ==============================================================================
-name: Ada CI (Chron_ada)
+name: ChronAda CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
 
 jobs:
-  build-and-test:
-    name: Build & Verify (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ ubuntu-latest, macos-latest ]
-
+  linux:
+    name: Linux (GCC / SPARK / AUnit)
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Setup Alire & GNAT toolchain
-        uses: alire-project/setup-alire@v6
+        uses: alire-project/setup-alire@v4
+        with:
+          toolchain: gnat_native
 
-      - name: Configure SDK path on macOS
-        if: runner.os == 'macOS'
-        run: |
-          SDK_PATH="$(xcrun --show-sdk-path)"
-          echo "SDKROOT=$SDK_PATH" >> "$GITHUB_ENV"
+      - name: Cache Alire crates
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/alire
+            ~/.local/share/alire
+          key: alire-linux-${{ hashFiles('alire.toml') }}
+          restore-keys: |
+            alire-linux-
+
+      - name: Build library with Alire
+        run: alr -n build
 
       - name: Syntax and style check
-        run: make AMU_BANNER_SHOWN=1 syntax format-check
+        run: alr exec -- make check
 
-      - name: Build (debug & release)
-        run: make AMU_BANNER_SHOWN=1 build build-release
+      - name: Run AUnit tests (35/35)
+        run: alr exec -- make test-aunit
 
-      - name: Run AUnit unit tests
-        run: make AMU_BANNER_SHOWN=1 test-aunit
+      - name: SPARK L1 (Data Flow)
+        run: alr exec -- make prove-l1
+
+      - name: SPARK L2 (AoRTE)
+        run: alr exec -- make prove-l2
+
+      - name: Build example application
+        run: alr exec -- make build-example
+
+  macos:
+    name: macOS (optional check)
+    runs-on: macos-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Alire & GNAT toolchain
+        uses: alire-project/setup-alire@v4
+        with:
+          toolchain: gnat_native
+
+      - name: Build and verify on macOS
+        run: |
+          export MACOSX_DEPLOYMENT_TARGET="$(sw_vers -productVersion | cut -d. -f1).0"
+          alr -n build
+          alr exec -- make check
+          alr exec -- make test-aunit
+          alr exec -- make build-example

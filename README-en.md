@@ -4,10 +4,11 @@
 
 <p>
   <img src="https://img.shields.io/badge/Ada-2022-blue?logo=ada" alt="Ada 2022" />
-  <img src="https://img.shields.io/badge/SPARK-L1%20proved-brightgreen" alt="SPARK L1" />
-  <img src="https://img.shields.io/badge/AUnit-31%2F31%20passing-success" alt="AUnit" />
+  <img src="https://img.shields.io/badge/SPARK-L2%20proved-brightgreen" alt="SPARK L2" />
+  <img src="https://img.shields.io/badge/AUnit-35%2F35%20passing-success" alt="AUnit" />
   <img src="https://img.shields.io/badge/version-0.1.0-informational" alt="Version" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-lightgrey" alt="License" />
+  <a href="https://github.com/PyCoder-Gabryl/chron_ada/actions/workflows/ci.yml"><img src="https://github.com/PyCoder-Gabryl/chron_ada/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
 </p>
 
 </div>
@@ -66,7 +67,7 @@ A modular, thread-safe logging library for **Ada 2022** with **SPARK** verificat
 ```bash
 make check         # syntax (-gnatc) and style (-gnaty, -gnatwe) checks
 make build         # build library (debug)
-make test-aunit    # run 31 AUnit unit tests
+make test-aunit    # run 35 AUnit unit tests
 make prove-l1      # SPARK L1 data flow analysis (ChronAda.Levels)
 make run-example   # build and run modular examples/basic_demo.adb
 make verify        # full quality gate before merge
@@ -252,6 +253,7 @@ flowchart TD
 ## TOML Configuration & Fallback
 
 Templates live in `data/configs/templates/`: `dev.toml`, `test.toml`, `prod.toml`, `simulation_prod.toml`.
+Runtime hot-reload is supported via `Log.Reload_Config_If_Changed (Reloaded, Ok)` (checks `Modification_Time` and file size; keeps the previous valid config on syntax errors).
 Missing or corrupted TOML files never crash the host application; `ChronAda.Config` logs a warning to `stderr` and applies safe defaults from [`src/configs/chronada-config-defaults.ads`](src/configs/chronada-config-defaults.ads).
 
 > **Note:** keep `.toml` files in plain ASCII (required by the bundled `ada_toml` version).
@@ -351,7 +353,7 @@ ORDER BY ts DESC;
 | `src/driver/` | Formatters (`Plain`, `Json`, `Logfmt`), sinks, I/O dispatcher, `.tgz` archiver |
 | `data/configs/` | Compiler `.adc` pragmas and TOML templates |
 | `examples/` | `basic_demo.adb` launcher and modular `examples/app/demo_*.{ads,adb}` |
-| `tests/` | AUnit test harness (31 tests across 9 suites) |
+| `tests/` | AUnit test harness (35 tests across 10 suites) |
 
 ---
 

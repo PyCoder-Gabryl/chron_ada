@@ -4,10 +4,11 @@
 
 <p>
   <img src="https://img.shields.io/badge/Ada-2022-blue?logo=ada" alt="Ada 2022" />
-  <img src="https://img.shields.io/badge/SPARK-L1%20proved-brightgreen" alt="SPARK L1" />
-  <img src="https://img.shields.io/badge/AUnit-31%2F31%20passing-success" alt="AUnit" />
+  <img src="https://img.shields.io/badge/SPARK-L2%20proved-brightgreen" alt="SPARK L2" />
+  <img src="https://img.shields.io/badge/AUnit-35%2F35%20passing-success" alt="AUnit" />
   <img src="https://img.shields.io/badge/version-0.1.0-informational" alt="Version" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-lightgrey" alt="License" />
+  <a href="https://github.com/PyCoder-Gabryl/chron_ada/actions/workflows/ci.yml"><img src="https://github.com/PyCoder-Gabryl/chron_ada/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
 </p>
 
 </div>
@@ -65,7 +66,7 @@ Modułowa, wielowątkowo bezpieczna biblioteka logowania dla języka **Ada 2022*
 ```bash
 make check         # diagnostyka składni (-gnatc) i stylu (-gnaty, -gnatwe)
 make build         # kompilacja biblioteki (debug)
-make test-aunit    # uruchomienie 31 testów jednostkowych AUnit
+make test-aunit    # uruchomienie 35 testów jednostkowych AUnit
 make prove-l1      # analiza przepływu danych SPARK L1 (ChronAda.Levels)
 make run-example   # kompilacja i uruchomienie modułowego examples/basic_demo.adb
 make verify        # pełna bramka jakości przed scaleniem
@@ -271,6 +272,8 @@ Gotowe szablony znajdziesz w `data/configs/templates/`: `dev.toml`, `test.toml`,
 ```ada
 Ok : Boolean := False;
 Log.Load_Config ("data/configs/templates/dev.toml", Ok => Ok);
+--  Bezpieczny hot-reload (sprawdza Modification_Time i rozmiar):
+Log.Reload_Config_If_Changed (Reloaded => Reloaded, Ok => Ok);
 ```
 
 W razie braku pliku lub błędu składni `ChronAda.Config` **nie przerywa działania aplikacji** — wypisuje ostrzeżenie na `stderr` i bezpiecznie stosuje wartości z [`src/configs/chronada-config-defaults.ads`](src/configs/chronada-config-defaults.ads).
@@ -436,7 +439,7 @@ ORDER BY cnt DESC;
 | `src/driver/` | Formattery (`Plain`, `Json`, `Logfmt`), sinki, dyspozytor I/O i archiwizator `.tgz` |
 | `data/configs/` | Pragmy kompilatora `.adc` oraz szablony `templates/{dev,test,prod,simulation_prod}.toml` |
 | `examples/` | Launcher `basic_demo.adb` oraz modułowe przykłady w `examples/app/demo_*.{ads,adb}` |
-| `tests/` | Uprząż testowa AUnit (31 testów w 9 zestawach) |
+| `tests/` | Uprząż testowa AUnit (35 testów w 10 zestawach) |
 
 ---
 
