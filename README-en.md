@@ -107,6 +107,15 @@ with ChronAda;
 package App_Log renames ChronAda;
 ```
 
+### Using in Libraries (`Library A -> Library B -> Application`)
+
+In an Ada/Alire executable, `chron_ada` is linked **once** (all libraries and the host app share the same runtime engine and log files):
+
+1. **Import `with ChronAda;` inside libraries** (use a local alias `package Lib_Log renames ChronAda;` in `.adb`), **not `with Log;`** — avoids package name collisions with other libraries or the host app.
+2. **Log through a dedicated branch:** `ChronAda.Get ("MyLib.Sub")` (and `ChronAda.Spans.Start_Span`).
+3. **Never call `Init`, `Load_Config`, `Set_Mode`, `Clear_Focus`, or `Shutdown` inside a library** — session lifecycle belongs strictly to the final application.
+4. The host application then controls the entire library stack from a single TOML file (e.g., `"MyLib" = { level = "WARN" }`).
+
 ---
 
 ## Architecture & Entry Pipeline

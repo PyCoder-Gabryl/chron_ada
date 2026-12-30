@@ -106,6 +106,15 @@ with ChronAda;
 package App_Log renames ChronAda;
 ```
 
+### Użycie w bibliotekach (łańcuch `Biblioteka A → Biblioteka B → Program`)
+
+W jednym programie Ada/Alire `chron_ada` linkuje się **raz** (wszystkie warstwy współdzielą ten sam silnik i plik logu):
+
+1. **W bibliotece importuj `with ChronAda;`** (a w `.adb` użyj lokalnego aliasu `package Lib_Log renames ChronAda;`), **nie `with Log;`** — unikniesz kolizji z pakietem `Log` w innych bibliotekach lub aplikacji.
+2. **Loguj przez własną gałąź:** `ChronAda.Get ("MyLib.Sub")` (oraz `ChronAda.Spans.Start_Span`).
+3. **Nie wołaj w bibliotece** `Init`, `Load_Config`, `Set_Mode`, `Clear_Focus` ani `Shutdown` — sesją zarządza wyłącznie program końcowy.
+4. Dzięki temu aplikacja końcowa kontroluje cały stos bibliotek z jednego pliku TOML (np. `"MyLib" = { level = "WARN" }`).
+
 ---
 
 ## Architektura i przepływ wpisu
