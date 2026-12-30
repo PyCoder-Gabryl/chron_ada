@@ -70,7 +70,8 @@ package body ChronAda.Config.Defaults is
                   Max_File_Size_Bytes => 0,
                   Rotate_Daily        => True,
                   Retention_Days      => 0,
-                  Flush_Every_N       => 1));
+                  Flush_Every_N       => 1,
+                  Mirror_Levels       => ChronAda.Sinks.No_Mirror_Rules));
          when Mode_Simulation_Prod =>
             return
               (Mode                 => Mode_Simulation_Prod,
@@ -98,7 +99,8 @@ package body ChronAda.Config.Defaults is
                   Max_File_Size_Bytes => 0,
                   Rotate_Daily        => True,
                   Retention_Days      => 0,
-                  Flush_Every_N       => 1));
+                  Flush_Every_N       => 1,
+                  Mirror_Levels       => ChronAda.Sinks.No_Mirror_Rules));
       end case;
    end For_Mode;
 

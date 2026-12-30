@@ -62,6 +62,19 @@ package ChronAda.Sinks is
       Bucket_Critical,
       Bucket_Custom);
 
+   Max_Mirror_Rules : constant Positive := 8;
+
+   type Mirror_Rule is record
+      Active : Boolean                              := False;
+      Level  : Level_Type                           := Level_Info;
+      Suffix : Ada.Strings.Unbounded.Unbounded_String :=
+        Ada.Strings.Unbounded.Null_Unbounded_String;
+   end record;
+
+   type Mirror_Rule_Array is array (1 .. Max_Mirror_Rules) of Mirror_Rule;
+
+   No_Mirror_Rules : constant Mirror_Rule_Array := [others => <>];
+
    type File_Options is record
       Formats             : Format_Flags := Default_Formats;
       On_Start            : Start_Mode_Type := On_Start_New_File;
@@ -73,7 +86,8 @@ package ChronAda.Sinks is
       Max_File_Size_Bytes : Natural := 0;  --  0 = rotacja po rozmiarze wyłączona
       Rotate_Daily        : Boolean := True;
       Retention_Days      : Natural := 0;  --  0 = retencja wyłączona
-      Flush_Every_N       : Positive := 1; --  1 = natychmiastowy Flush
+      Flush_Every_N       : Positive          := 1; --  1 = natychmiastowy Flush
+      Mirror_Levels       : Mirror_Rule_Array := No_Mirror_Rules;
    end record;
 
    --  =========================================================================
@@ -246,6 +260,7 @@ private
    end record;
 
    type Slot_Matrix is array (File_Format_Type, Level_Bucket_Type) of File_Slot;
+   type Mirror_Slot_Matrix is array (File_Format_Type, 1 .. Max_Mirror_Rules) of File_Slot;
 
    type Console_Sink is limited new Sink_Interface with record
       Color_Mode       : Color_Mode_Type := Color_Auto;
@@ -264,6 +279,7 @@ private
       Json_Fmt       : ChronAda.Formatters.Json_Formatter;
       Logfmt_Fmt     : ChronAda.Formatters.Logfmt_Formatter;
       Slots          : Slot_Matrix;
+      Mirror_Slots   : Mirror_Slot_Matrix;
    end record;
 
    type Memory_Sink is limited new Sink_Interface with record

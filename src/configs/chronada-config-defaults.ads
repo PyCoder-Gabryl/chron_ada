@@ -38,7 +38,8 @@ package ChronAda.Config.Defaults is
       Max_File_Size_Bytes => 0,
       Rotate_Daily        => True,
       Retention_Days      => 0,
-      Flush_Every_N       => 1);
+      Flush_Every_N       => 1,
+      Mirror_Levels       => ChronAda.Sinks.No_Mirror_Rules);
 
    type Baseline_Config is record
       Mode                 : Mode_Type                   := Default_Mode;

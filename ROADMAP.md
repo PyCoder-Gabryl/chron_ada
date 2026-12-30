@@ -25,13 +25,13 @@
 - [x] *Punkt kontrolny:* testy AUnit + `make check && make prove-l1` + atomowy commit
 
 ### Paczka 1.1-C — Diagnostyka, bezpieczeństwo i dysk
-- [ ] Flight Recorder / Ring Buffer (zrzut ostatnich `N` wpisów `DEBUG`/`TRACE` w pamięci przy `ERROR`/`CRITICAL`)
-- [ ] Konfigurowalne lustra poziomów (`mirror_levels`, np. `AUDIT` -> `<prefix>-audit.jsonl`)
-- [ ] Łańcuch skrótów (*tamper-evident hash chaining*) dla logów audytowych
-- [ ] Progi alertowania (*sliding-window*: np. >= 5 `ERROR` w 10 s -> `Alert_Hook`)
-- [ ] Wybór kompresji w TOML (`archive_format = "tgz" | "zst"`, domyślnie `tgz`; przy braku `zstd` fallback na `tgz` + komunikat w logu jak zainstalować)
-- [ ] Twardy limit miejsca na dysku (`max_total_disk_mb`)
-- [ ] *Punkt kontrolny:* testy AUnit + `make check && make prove-l1` + atomowy commit
+- [x] Flight Recorder / Ring Buffer (zrzut ostatnich `N` wpisów `DEBUG`/`TRACE` w pamięci przy `ERROR`/`CRITICAL`)
+- [x] Konfigurowalne lustra poziomów (`mirror_levels`, np. `AUDIT` -> `<prefix>-audit.jsonl`)
+- [x] Łańcuch skrótów (*tamper-evident hash chaining*) dla logów audytowych
+- [x] Progi alertowania (*sliding-window*: np. >= 5 `ERROR` w 10 s -> `Alert_Hook`)
+- [x] Wybór kompresji w TOML (`archive_format = "tgz" | "zst"`, domyślnie `tgz`; przy braku `zstd` fallback na `tgz` + komunikat w logu jak zainstalować)
+- [x] Twardy limit miejsca na dysku (`max_total_disk_mb`)
+- [x] *Punkt kontrolny:* testy AUnit + `make check && make prove-l1` + atomowy commit
 
 ### Paczka 1.1-D — Narzędzia CLI i finalizacja `1.1.0`
 - [ ] `chron-tail` (kolorowy podgląd `.jsonl` + `--follow` + filtry + opcja auto-otwierania okna/zakładki w TOML z wyborem terminala)

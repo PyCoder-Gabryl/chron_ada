@@ -189,6 +189,50 @@ package ChronAda is
      (Log_Dir         : in String;
       Older_Than_Days : in Natural := 0);
 
+   type Alert_Hook_Access is access procedure
+     (Count     : in Natural;
+      Window_Ms : in Positive;
+      Min_Level : in Level_Type);
+
+   type Archive_Format_Type is (Archive_Tgz, Archive_Zst);
+
+   procedure Set_Flight_Recorder
+     (Capacity      : in Natural;
+      Trigger_Level : in Level_Type := Level_Error);
+
+   function Flight_Recorder_Count return Natural
+     with Volatile_Function;
+
+   procedure Set_Hash_Chaining (Enabled : in Boolean);
+
+   function Is_Hash_Chaining_Enabled return Boolean
+     with Volatile_Function;
+
+   procedure Reset_Hash_Chain;
+
+   procedure Configure_Alert
+     (Threshold : in Natural;
+      Window_Ms : in Positive          := 10_000;
+      Min_Level : in Level_Type        := Level_Error;
+      Hook      : in Alert_Hook_Access := null)
+     with SPARK_Mode => Off;
+
+   procedure Clear_Alert_Hook
+     with SPARK_Mode => Off;
+
+   function Alerts_Fired_Count return Natural
+     with Volatile_Function;
+
+   procedure Set_Archive_Format (Format : in Archive_Format_Type);
+
+   function Current_Archive_Format return Archive_Format_Type
+     with Volatile_Function;
+
+   procedure Enforce_Disk_Quota
+     (Log_Dir       : in  String;
+      Max_Bytes     : in  Long_Long_Integer;
+      Deleted_Count : out Natural);
+
    --  Ładuje konfigurację TOML (w razie błędu stosuje bezpieczny fallback).
    procedure Load_Config (Path : in String)
      with SPARK_Mode => Off;

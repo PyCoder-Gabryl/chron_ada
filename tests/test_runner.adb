@@ -20,6 +20,7 @@ with AUnit.Test_Cases;
 with AUnit.Test_Suites;
 with Test_Config;
 with Test_Console_Env_Perf;
+with Test_Diagnostics;
 with Test_Ergonomics;
 with Test_Extensions_V1;
 with Test_Formats_And_Rotation;
@@ -69,6 +70,8 @@ procedure Test_Runner is
         new Test_Ergonomics.Test_Case;
       Perf_TC      : constant AUnit.Test_Cases.Test_Case_Access :=
         new Test_Console_Env_Perf.Test_Case;
+      Diag_TC      : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Diagnostics.Test_Case;
    begin
       Ret.Add_Test (Core_TC);
       Ret.Add_Test (Sinks_TC);
@@ -83,6 +86,7 @@ procedure Test_Runner is
       Ret.Add_Test (Pure_TC);
       Ret.Add_Test (Ergo_TC);
       Ret.Add_Test (Perf_TC);
+      Ret.Add_Test (Diag_TC);
       return Ret;
    end Suite;
 

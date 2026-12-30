@@ -22,6 +22,7 @@ with Ada.Finalization;
 with Ada.Synchronous_Task_Control;
 with Ada.Task_Identification;
 with Ada.Text_IO;
+with ChronAda.Diagnostics;
 with ChronAda.Extensions;
 with ChronAda.Hierarchy;
 with ChronAda.Limiter;
@@ -959,6 +960,22 @@ package body ChronAda.IO is
    begin
       --  Zbiorczy filtr (Focus -> Mute -> Effective_Level) bez zakładania zamka.
       if not ChronAda.Hierarchy.Should_Emit (Name => Clean_Name, Level => Level) then
+         if ChronAda.Diagnostics.Flight_Recorder_Capacity > 0
+           and then Level < ChronAda.Diagnostics.Flight_Recorder_Trigger
+         then
+            declare
+               FR_Rec : constant ChronAda.Records.Log_Record :=
+                 ChronAda.Records.Make_Record
+                   (Timestamp   => Ada.Calendar.Clock,
+                    Level       => Level,
+                    Message     => ChronAda.Safety.Truncate_UTF8_Safe
+                      (Message, ChronAda.Safety.Get_Max_Message_Length),
+                    Fields      => ChronAda.Safety.Sanitize_Fields (Fields),
+                    Logger_Name => Clean_Name);
+            begin
+               ChronAda.Diagnostics.Record_Flight_Entry (FR_Rec);
+            end;
+         end if;
          return;
       end if;
 
@@ -996,9 +1013,13 @@ package body ChronAda.IO is
          Base_Fields : constant Field_Array :=
            (if Req_Id'Length > 0 then Fields & Field_Array'[1 => KV ("request_id", Req_Id)] else Fields);
          Safe_Fields : constant Field_Array := ChronAda.Safety.Sanitize_Fields (Base_Fields);
-         Rec         : constant ChronAda.Records.Log_Record :=
+         Flight_Dump : ChronAda.Diagnostics.Record_Vectors.Vector;
+         Alert_Fired : Boolean := False;
+         Alert_Hits  : Natural := 0;
+         Now_Alert   : constant Ada.Calendar.Time := Ada.Calendar.Clock;
+         Rec         : ChronAda.Records.Log_Record :=
            ChronAda.Records.Make_Record
-             (Timestamp   => Ada.Calendar.Clock,
+             (Timestamp   => Now_Alert,
               Level       => Level,
               Message     => Safe_Msg,
               Fields      => Safe_Fields,
@@ -1007,6 +1028,24 @@ package body ChronAda.IO is
               Task_Name   => (if Use_Verbose then Current_Task_Image else ""),
               Source      => (if Use_Verbose then Source else ""));
       begin
+         if ChronAda.Diagnostics.Is_Hash_Chaining_Enabled then
+            declare
+               Prev_H  : ChronAda.Diagnostics.Hash_String;
+               Entry_H : ChronAda.Diagnostics.Hash_String;
+            begin
+               ChronAda.Diagnostics.Compute_Chain_Hashes (Level, Clean_Name, Safe_Msg, Prev_H, Entry_H);
+               Rec.Fields.Append (KV ("prev_hash", Prev_H));
+               Rec.Fields.Append (KV ("entry_hash", Entry_H));
+            end;
+         end if;
+
+         if ChronAda.Diagnostics.Flight_Recorder_Capacity > 0 then
+            ChronAda.Diagnostics.Drain_If_Triggered (Level, Flight_Dump);
+            for FR_Rec of Flight_Dump loop
+               Dispatch_Record (FR_Rec);
+            end loop;
+         end if;
+
          if Runtime_State.Get_Async then
             declare
                Accepted : Boolean := False;
@@ -1030,6 +1069,10 @@ package body ChronAda.IO is
 
          ChronAda.Extensions.Record_Emitted (Level);
          ChronAda.Extensions.Invoke_Hook (Level, Clean_Name, Safe_Msg);
+         ChronAda.Diagnostics.Evaluate_Alert (Level, Now_Alert, Alert_Fired, Alert_Hits);
+         if Alert_Fired then
+            ChronAda.Diagnostics.Invoke_Alert_Hook (Alert_Hits);
+         end if;
       end;
    end Write_Entry;
 

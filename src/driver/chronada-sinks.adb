@@ -81,6 +81,27 @@ package body ChronAda.Sinks is
       Fmt    : in     File_Format_Type;
       Bucket : in     Level_Bucket_Type;
       Stamp  : in     Ada.Calendar.Time);
+   function Build_Mirror_Path
+     (Log_Dir : in String;
+      Options : in File_Options;
+      Fmt     : in File_Format_Type;
+      Suffix  : in String) return String;
+   procedure Write_Slot_Direct
+     (Slot        : in out File_Slot;
+      Path        : in     String;
+      Log_Dir     : in     String;
+      Fmt         : in     File_Format_Type;
+      Run_Id      : in     String;
+      Stamp       : in     Ada.Calendar.Time;
+      Line        : in     String;
+      Force_Flush : in     Boolean);
+   procedure Close_Mirror_Slot
+     (Slot   : in out File_Slot;
+      Fmt    : in     File_Format_Type;
+      Run_Id : in     String;
+      Stamp  : in     Ada.Calendar.Time;
+      Status : in     String;
+      Reason : in     String);
    procedure Close_All_Slots
      (Self  : in out File_Sink;
       Stamp : in     Ada.Calendar.Time);
@@ -551,6 +572,77 @@ package body ChronAda.Sinks is
       Self.Slots (Fmt, Bucket).Bytes_Written := 0;
    end Close_Slot;
 
+   function Build_Mirror_Path
+     (Log_Dir : in String;
+      Options : in File_Options;
+      Fmt     : in File_Format_Type;
+      Suffix  : in String) return String
+   is
+      Prefix : constant String := Effective_Prefix (Options);
+      Ext    : constant String := Format_Extension (Fmt);
+   begin
+      if Prefix'Length = 0 then
+         return Ada.Directories.Compose (Log_Dir, Suffix & Ext);
+      else
+         return Ada.Directories.Compose (Log_Dir, Prefix & "-" & Suffix & Ext);
+      end if;
+   end Build_Mirror_Path;
+
+   procedure Write_Slot_Direct
+     (Slot        : in out File_Slot;
+      Path        : in     String;
+      Log_Dir     : in     String;
+      Fmt         : in     File_Format_Type;
+      Run_Id      : in     String;
+      Stamp       : in     Ada.Calendar.Time;
+      Line        : in     String;
+      Force_Flush : in     Boolean) is
+   begin
+      if not Slot.Opened then
+         Ada.Directories.Create_Path (Log_Dir);
+         if Ada.Directories.Exists (Path) then
+            Ada.Text_IO.Open (Slot.File, Ada.Text_IO.Append_File, Path);
+         else
+            Ada.Text_IO.Create (Slot.File, Ada.Text_IO.Out_File, Path);
+         end if;
+         Slot.Opened    := True;
+         Slot.File_Path := To_Unbounded_String (Path);
+         Ada.Text_IO.Put_Line (Slot.File, Format_Session_Line (Fmt, Stamp, "session_start", Run_Id));
+      end if;
+
+      Ada.Text_IO.Put_Line (Slot.File, Line);
+      if Force_Flush then
+         Ada.Text_IO.Flush (Slot.File);
+      end if;
+   exception
+      when others =>
+         Slot.Opened := False;
+   end Write_Slot_Direct;
+
+   procedure Close_Mirror_Slot
+     (Slot   : in out File_Slot;
+      Fmt    : in     File_Format_Type;
+      Run_Id : in     String;
+      Stamp  : in     Ada.Calendar.Time;
+      Status : in     String;
+      Reason : in     String) is
+   begin
+      if Slot.Opened and then Ada.Text_IO.Is_Open (Slot.File) then
+         begin
+            Ada.Text_IO.Put_Line
+              (Slot.File, Format_Session_Line (Fmt, Stamp, "session_end", Run_Id, Status, Reason));
+            Ada.Text_IO.Flush (Slot.File);
+            Ada.Text_IO.Close (Slot.File);
+         exception
+            when others =>
+               null;
+         end;
+      end if;
+      Slot.Opened        := False;
+      Slot.Bytes_Written := 0;
+      Slot.Pending_Flush := 0;
+   end Close_Mirror_Slot;
+
    procedure Close_All_Slots
      (Self  : in out File_Sink;
       Stamp : in     Ada.Calendar.Time) is
@@ -558,6 +650,10 @@ package body ChronAda.Sinks is
       for Fmt in File_Format_Type loop
          for Bucket in Level_Bucket_Type loop
             Close_Slot (Self, Fmt, Bucket, Stamp);
+         end loop;
+         for Rule_Idx in 1 .. Max_Mirror_Rules loop
+            Close_Mirror_Slot
+              (Self.Mirror_Slots (Fmt, Rule_Idx), Fmt, To_String (Self.Run_Id), Stamp, "clean", "");
          end loop;
       end loop;
    end Close_All_Slots;
@@ -852,6 +948,12 @@ package body ChronAda.Sinks is
             Self.Slots (Fmt, Bucket).Bytes_Written := 0;
          end loop;
       end loop;
+      for Fmt in File_Format_Type loop
+         for Rule_Idx in 1 .. Max_Mirror_Rules loop
+            Close_Mirror_Slot
+              (Self.Mirror_Slots (Fmt, Rule_Idx), Fmt, To_String (Self.Run_Id), Stamp, "crashed", Reason);
+         end loop;
+      end loop;
       Self.Session_Active := False;
    end Close_Crashed;
 
@@ -976,6 +1078,40 @@ package body ChronAda.Sinks is
             end if;
          end;
       end if;
+
+      for Rule_Idx in 1 .. Max_Mirror_Rules loop
+         if Self.Options.Mirror_Levels (Rule_Idx).Active
+           and then Self.Options.Mirror_Levels (Rule_Idx).Level = Rec.Level
+           and then Length (Self.Options.Mirror_Levels (Rule_Idx).Suffix) > 0
+         then
+            declare
+               Dir_Root : constant String := To_String (Self.Log_Dir);
+               Suffix   : constant String := To_String (Self.Options.Mirror_Levels (Rule_Idx).Suffix);
+            begin
+               if Self.Options.Formats (Format_Plain) then
+                  Write_Slot_Direct
+                    (Self.Mirror_Slots (Format_Plain, Rule_Idx),
+                     Build_Mirror_Path (Dir_Root, Self.Options, Format_Plain, Suffix),
+                     Dir_Root, Format_Plain, To_String (Self.Run_Id), Rec.Timestamp,
+                     Self.Plain_Fmt.Format (Rec), True);
+               end if;
+               if Self.Options.Formats (Format_Json) then
+                  Write_Slot_Direct
+                    (Self.Mirror_Slots (Format_Json, Rule_Idx),
+                     Build_Mirror_Path (Dir_Root, Self.Options, Format_Json, Suffix),
+                     Dir_Root, Format_Json, To_String (Self.Run_Id), Rec.Timestamp,
+                     Self.Json_Fmt.Format (Rec), True);
+               end if;
+               if Self.Options.Formats (Format_Logfmt) then
+                  Write_Slot_Direct
+                    (Self.Mirror_Slots (Format_Logfmt, Rule_Idx),
+                     Build_Mirror_Path (Dir_Root, Self.Options, Format_Logfmt, Suffix),
+                     Dir_Root, Format_Logfmt, To_String (Self.Run_Id), Rec.Timestamp,
+                     Self.Logfmt_Fmt.Format (Rec), True);
+               end if;
+            end;
+         end if;
+      end loop;
    end Write;
 
    overriding procedure Flush (Self : in out File_Sink) is
@@ -988,6 +1124,18 @@ package body ChronAda.Sinks is
                begin
                   Ada.Text_IO.Flush (File => Self.Slots (Fmt, Bucket).File);
                   Self.Slots (Fmt, Bucket).Pending_Flush := 0;
+               exception
+                  when others =>
+                     null;
+               end;
+            end if;
+         end loop;
+         for Rule_Idx in 1 .. Max_Mirror_Rules loop
+            if Self.Mirror_Slots (Fmt, Rule_Idx).Opened
+              and then Ada.Text_IO.Is_Open (Self.Mirror_Slots (Fmt, Rule_Idx).File)
+            then
+               begin
+                  Ada.Text_IO.Flush (Self.Mirror_Slots (Fmt, Rule_Idx).File);
                exception
                   when others =>
                      null;

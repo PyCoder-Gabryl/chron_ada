@@ -18,7 +18,9 @@ with Ada.Environment_Variables;
 with Ada.Strings;
 with Ada.Strings.Fixed;
 with Ada.Text_IO;
+with ChronAda.Archive;
 with ChronAda.Config.Defaults;
+with ChronAda.Diagnostics;
 with ChronAda.Extensions;
 with ChronAda.Hierarchy;
 with ChronAda.IO;
@@ -270,6 +272,68 @@ package body ChronAda.Config is
             end if;
          end;
       end if;
+      if File_Tbl.Has ("archive_format") and then File_Tbl.Get ("archive_format").Kind = TOML.TOML_String then
+         declare
+            Af : constant String := Ada.Characters.Handling.To_Lower
+              (File_Tbl.Get ("archive_format").As_String);
+         begin
+            if Af = "zst" or else Af = "zstd" then
+               ChronAda.Archive.Set_Default_Format (ChronAda.Archive.Archive_Zst);
+            elsif Af = "tgz" then
+               ChronAda.Archive.Set_Default_Format (ChronAda.Archive.Archive_Tgz);
+            end if;
+         end;
+      end if;
+
+      if File_Tbl.Has ("max_total_disk_mb")
+        and then File_Tbl.Get ("max_total_disk_mb").Kind = TOML.TOML_Integer
+      then
+         declare
+            Raw : constant TOML.Any_Integer := File_Tbl.Get ("max_total_disk_mb").As_Integer;
+         begin
+            if Raw >= 0 and then Raw <= TOML.Any_Integer (Natural'Last) then
+               ChronAda.Archive.Set_Max_Disk_Mb (Natural (Raw));
+            end if;
+         end;
+      end if;
+
+      if File_Tbl.Has ("mirror_levels") and then File_Tbl.Get ("mirror_levels").Kind = TOML.TOML_Table then
+         declare
+            MTbl : constant TOML.TOML_Value := File_Tbl.Get ("mirror_levels");
+            Slot : Natural := 0;
+         begin
+            File_Opts.Mirror_Levels := ChronAda.Sinks.No_Mirror_Rules;
+            for Key of MTbl.Keys loop
+               exit when Slot >= ChronAda.Sinks.Max_Mirror_Rules;
+               declare
+                  Suffix : constant String := To_String (Key);
+                  Val    : constant TOML.TOML_Value := MTbl.Get (Suffix);
+                  Valid  : Boolean := False;
+                  Lv     : Level_Type := Level_Info;
+               begin
+                  if Val.Kind = TOML.TOML_Integer
+                    and then Val.As_Integer >= 0
+                    and then Val.As_Integer <= 100
+                  then
+                     Slot := Slot + 1;
+                     File_Opts.Mirror_Levels (Slot) :=
+                       (Active => True,
+                        Level  => Level_Type (Val.As_Integer),
+                        Suffix => To_Unbounded_String (Ada.Characters.Handling.To_Lower (Suffix)));
+                  elsif Val.Kind = TOML.TOML_String then
+                     Lv := Parse_Level (Val.As_String, Valid);
+                     if Valid then
+                        Slot := Slot + 1;
+                        File_Opts.Mirror_Levels (Slot) :=
+                          (Active => True,
+                           Level  => Lv,
+                           Suffix => To_Unbounded_String (Ada.Characters.Handling.To_Lower (Suffix)));
+                     end if;
+                  end if;
+               end;
+            end loop;
+         end;
+      end if;
    end Read_File_Section;
 
    procedure Apply_Branches (Branches_Table : in TOML.TOML_Value) is
@@ -451,6 +515,7 @@ package body ChronAda.Config is
       ChronAda.Safety.Set_Auto_Mask (True);
       ChronAda.Safety.Set_Max_Message_Length (ChronAda.Safety.Default_Max_Message_Length);
       ChronAda.Safety.Set_Max_Field_Value_Length (ChronAda.Safety.Default_Max_Field_Value_Length);
+      ChronAda.Diagnostics.Set_Hash_Chaining (False);
 
       if Root.Has ("security") and then Root.Get ("security").Kind = TOML.TOML_Table then
          declare
@@ -458,6 +523,12 @@ package body ChronAda.Config is
             Mask_On : Boolean                  := True;
          begin
             Read_Bool (Sec_Tbl, "auto_mask_keys", Mask_On);
+            declare
+               Hc_On : Boolean := False;
+            begin
+               Read_Bool (Sec_Tbl, "hash_chaining", Hc_On);
+               ChronAda.Diagnostics.Set_Hash_Chaining (Hc_On);
+            end;
             ChronAda.Safety.Set_Auto_Mask (Mask_On);
 
             if Sec_Tbl.Has ("max_message_length")
@@ -572,6 +643,52 @@ package body ChronAda.Config is
 
       if Root.Has ("focus") then
          Apply_Focus (Root.Get ("focus"));
+      end if;
+
+      if Root.Has ("diagnostics") and then Root.Get ("diagnostics").Kind = TOML.TOML_Table then
+         declare
+            D_Tbl  : constant TOML.TOML_Value := Root.Get ("diagnostics");
+            FR_Cap : Natural  := 0;
+            A_Thr  : Natural  := 0;
+            A_Win  : Positive := 10_000;
+         begin
+            if D_Tbl.Has ("flight_recorder_size")
+              and then D_Tbl.Get ("flight_recorder_size").Kind = TOML.TOML_Integer
+            then
+               declare
+                  Raw : constant TOML.Any_Integer := D_Tbl.Get ("flight_recorder_size").As_Integer;
+               begin
+                  if Raw >= 0 and then Raw <= TOML.Any_Integer (Natural'Last) then
+                     FR_Cap := Natural (Raw);
+                  end if;
+               end;
+            end if;
+            ChronAda.Diagnostics.Configure_Flight_Recorder (FR_Cap);
+
+            if D_Tbl.Has ("alert_threshold")
+              and then D_Tbl.Get ("alert_threshold").Kind = TOML.TOML_Integer
+            then
+               declare
+                  Raw : constant TOML.Any_Integer := D_Tbl.Get ("alert_threshold").As_Integer;
+               begin
+                  if Raw >= 0 and then Raw <= TOML.Any_Integer (Natural'Last) then
+                     A_Thr := Natural (Raw);
+                  end if;
+               end;
+            end if;
+            if D_Tbl.Has ("alert_window_ms")
+              and then D_Tbl.Get ("alert_window_ms").Kind = TOML.TOML_Integer
+            then
+               declare
+                  Raw : constant TOML.Any_Integer := D_Tbl.Get ("alert_window_ms").As_Integer;
+               begin
+                  if Raw >= 1 and then Raw <= TOML.Any_Integer (Positive'Last) then
+                     A_Win := Positive (Raw);
+                  end if;
+               end;
+            end if;
+            ChronAda.Diagnostics.Configure_Alert (Threshold => A_Thr, Window_Ms => A_Win);
+         end;
       end if;
 
       Apply_Env_Level;

@@ -16,6 +16,7 @@ with Ada.Long_Float_Text_IO;
 with Ada.Unchecked_Conversion;
 with ChronAda.Archive;
 with ChronAda.Config;
+with ChronAda.Diagnostics;
 with ChronAda.Extensions;
 with ChronAda.Hierarchy;
 with ChronAda.Limiter;
@@ -425,7 +426,8 @@ package body ChronAda is
         (Log_Dir         => Log_Dir,
          Older_Than_Days => Older_Than_Days,
          Archived_Count  => Archived_Count,
-         Ok              => Ok);
+         Ok              => Ok,
+         Format          => ChronAda.Archive.Get_Default_Format);
    end Compress_Archive;
 
    procedure Compress_Archive_Async
@@ -434,8 +436,84 @@ package body ChronAda is
    begin
       ChronAda.Archive.Compress_Archive_Async
         (Log_Dir         => Log_Dir,
-         Older_Than_Days => Older_Than_Days);
+         Older_Than_Days => Older_Than_Days,
+         Format          => ChronAda.Archive.Get_Default_Format);
    end Compress_Archive_Async;
+
+   procedure Set_Flight_Recorder
+     (Capacity      : in Natural;
+      Trigger_Level : in Level_Type := Level_Error) is
+   begin
+      ChronAda.Diagnostics.Configure_Flight_Recorder (Capacity, Trigger_Level);
+   end Set_Flight_Recorder;
+
+   function Flight_Recorder_Count return Natural is
+   begin
+      return ChronAda.Diagnostics.Flight_Recorder_Count;
+   end Flight_Recorder_Count;
+
+   procedure Set_Hash_Chaining (Enabled : in Boolean) is
+   begin
+      ChronAda.Diagnostics.Set_Hash_Chaining (Enabled);
+   end Set_Hash_Chaining;
+
+   function Is_Hash_Chaining_Enabled return Boolean is
+   begin
+      return ChronAda.Diagnostics.Is_Hash_Chaining_Enabled;
+   end Is_Hash_Chaining_Enabled;
+
+   procedure Reset_Hash_Chain is
+   begin
+      ChronAda.Diagnostics.Reset_Hash_Chain;
+   end Reset_Hash_Chain;
+
+   procedure Configure_Alert
+     (Threshold : in Natural;
+      Window_Ms : in Positive          := 10_000;
+      Min_Level : in Level_Type        := Level_Error;
+      Hook      : in Alert_Hook_Access := null)
+   is
+      function To_Diag_Hook is new Ada.Unchecked_Conversion
+        (Source => Alert_Hook_Access,
+         Target => ChronAda.Diagnostics.Alert_Hook_Access);
+   begin
+      ChronAda.Diagnostics.Configure_Alert
+        (Threshold, Window_Ms, Min_Level, To_Diag_Hook (Hook));
+   end Configure_Alert;
+
+   procedure Clear_Alert_Hook is
+   begin
+      ChronAda.Diagnostics.Clear_Alert_Hook;
+   end Clear_Alert_Hook;
+
+   function Alerts_Fired_Count return Natural is
+   begin
+      return ChronAda.Diagnostics.Alerts_Fired_Count;
+   end Alerts_Fired_Count;
+
+   procedure Set_Archive_Format (Format : in Archive_Format_Type) is
+   begin
+      case Format is
+         when Archive_Tgz => ChronAda.Archive.Set_Default_Format (ChronAda.Archive.Archive_Tgz);
+         when Archive_Zst => ChronAda.Archive.Set_Default_Format (ChronAda.Archive.Archive_Zst);
+      end case;
+   end Set_Archive_Format;
+
+   function Current_Archive_Format return Archive_Format_Type is
+   begin
+      case ChronAda.Archive.Get_Default_Format is
+         when ChronAda.Archive.Archive_Tgz => return Archive_Tgz;
+         when ChronAda.Archive.Archive_Zst => return Archive_Zst;
+      end case;
+   end Current_Archive_Format;
+
+   procedure Enforce_Disk_Quota
+     (Log_Dir       : in  String;
+      Max_Bytes     : in  Long_Long_Integer;
+      Deleted_Count : out Natural) is
+   begin
+      ChronAda.Archive.Enforce_Disk_Quota (Log_Dir, Max_Bytes, Deleted_Count);
+   end Enforce_Disk_Quota;
 
    procedure Load_Config (Path : in String) is
    begin
