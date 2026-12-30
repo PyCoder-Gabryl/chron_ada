@@ -39,7 +39,7 @@
 ### Testy, CI, przykłady i dokumentacja
 - Wbudowany chroniony bufor FIFO `Memory_Sink` (`Clear`, `Count`, `Contains`).
 - **35 testów jednostkowych AUnit w 10 zestawach** (wszystkie przechodzące).
-- Modułowe przykłady w `example/app/demo_*.{ads,adb}` i launcher `example/basic_demo.adb`.
+- Modułowe przykłady w `example/src/app/demo_*.{ads,adb}` i launcher `example/src/main.adb`.
 - Dokumentacja [`README.md`](../../README.md) i [`README-en.md`](../../README-en.md) z diagramami Mermaid, opisem trybu `dev` oraz przykładami zapytań DuckDB pod `.jsonl`.
 - Workflow GitHub Actions CI (`.github/workflows/ci.yml`).
 
@@ -80,6 +80,6 @@
 ### Tests, CI, Examples & Documentation
 - Built-in thread-safe FIFO `Memory_Sink` (`Clear`, `Count`, `Contains`).
 - **35 AUnit unit tests across 10 suites** (all passing).
-- Modular examples in `example/app/demo_*.{ads,adb}` with `example/basic_demo.adb` launcher.
+- Modular examples in `example/src/app/demo_*.{ads,adb}` with `example/src/main.adb` launcher.
 - [`README.md`](../../README.md) and [`README-en.md`](../../README-en.md) with Mermaid diagrams, `dev` mode guide, and DuckDB `.jsonl` queries.
 - GitHub Actions CI workflow (`.github/workflows/ci.yml`).

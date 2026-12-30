@@ -6,7 +6,7 @@
 --  DESCRIPTION:      Implementacja demonstracji formatów plain/JSONL/logfmt
 --                    oraz rzeczywistego zapisu do logs/ (wraz z *-error.*).
 --  ============================================================================
---  PATH:             example/app/demo_formats_and_files.adb
+--  PATH:             example/src/app/demo_formats_and_files.adb
 --  CREATED:          2026-12-29
 --  ============================================================================
 
@@ -21,7 +21,7 @@ package body Demo_Formats_And_Files is
       Opts : ChronAda.Sinks.File_Options;
    begin
       Ada.Text_IO.New_Line;
-      Ada.Text_IO.Put_Line ("========== [FILE: example/app/demo_formats_and_files.adb] ==========");
+      Ada.Text_IO.Put_Line ("========== [FILE: example/src/app/demo_formats_and_files.adb] ==========");
 
       Opts.Formats       := [others => True];
       Opts.Mirror_Errors := True;

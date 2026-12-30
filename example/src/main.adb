@@ -1,13 +1,15 @@
 --  ============================================================================
---  PROJECT:          chron_ada
+--  PROJECT:          ChronAda Logger Examples
 --  AUTHOR:           PyCoder Gabryl
+--  EMAIL:            pycoder.gabryl@gmail.com
+--  GITHUB:           https://github.com/PyCoder-Gabryl
 --  LICENSE:          Apache License 2.0
 --  ============================================================================
 --  DESCRIPTION:      Lekki launcher demonstracyjny dla ChronAda.
 --                    Aby skupić się na jednym zestawie funkcji, wystarczy
 --                    zakomentować pozostałe wywołania Demo_*.Run.
 --  ============================================================================
---  PATH:             example/basic_demo.adb
+--  PATH:             example/src/main.adb
 --  CREATED:          2026-12-27
 --  ============================================================================
 
@@ -22,7 +24,7 @@ with Demo_Spans;
 with Demo_Throttling_And_Async;
 with Log;
 
-procedure Basic_Demo is
+procedure Main is
 begin
    Log.Init
      (Log_Dir     => "logs",
@@ -43,4 +45,4 @@ begin
    Demo_Spans.Run;
 
    Log.Shutdown;
-end Basic_Demo;
+end Main;

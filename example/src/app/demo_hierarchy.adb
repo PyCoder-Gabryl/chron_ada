@@ -5,7 +5,7 @@
 --  ============================================================================
 --  DESCRIPTION:      Implementacja demonstracji hierarchii gałęzi i Memory_Sink.
 --  ============================================================================
---  PATH:             example/app/demo_hierarchy.adb
+--  PATH:             example/src/app/demo_hierarchy.adb
 --  CREATED:          2026-12-28
 --  ============================================================================
 
@@ -20,7 +20,7 @@ package body Demo_Hierarchy is
       Db   : constant Log.Logger_Type := Log.Get ("App.Database");
    begin
       Ada.Text_IO.New_Line;
-      Ada.Text_IO.Put_Line ("========== [FILE: example/app/demo_hierarchy.adb] ==========");
+      Ada.Text_IO.Put_Line ("========== [FILE: example/src/app/demo_hierarchy.adb] ==========");
       Log.Clear;
 
       Net.Set_Level (Log.Level_Debug);

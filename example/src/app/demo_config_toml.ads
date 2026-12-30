@@ -3,13 +3,13 @@
 --  AUTHOR:           PyCoder Gabryl
 --  LICENSE:          Apache License 2.0
 --  ============================================================================
---  DESCRIPTION:      Zestaw 3: tryby pracy, Verbose (src/task/.fff),
---                    Mute/Unmute, Focus oraz Log_Exception.
+--  DESCRIPTION:      Zestaw 4: ładowanie konfiguracji z plików TOML
+--                    oraz bezpieczny fallback przy braku pliku.
 --  ============================================================================
---  PATH:             example/app/demo_output_control.ads
---  CREATED:          2026-12-28
+--  PATH:             example/src/app/demo_config_toml.ads
+--  CREATED:          2026-12-29
 --  ============================================================================
 
-package Demo_Output_Control is
+package Demo_Config_Toml is
    procedure Run;
-end Demo_Output_Control;
+end Demo_Config_Toml;

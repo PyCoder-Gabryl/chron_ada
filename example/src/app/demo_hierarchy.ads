@@ -3,13 +3,13 @@
 --  AUTHOR:           PyCoder Gabryl
 --  LICENSE:          Apache License 2.0
 --  ============================================================================
---  DESCRIPTION:      Zestaw 8: nazwane własne poziomy, Request_ID, sampling,
---                    hook oraz raport statystyk loggera.
+--  DESCRIPTION:      Zestaw 2: hierarchia gałęzi, dziedziczenie progów,
+--                    maskowanie Secret i podsumowanie Memory_Sink.
 --  ============================================================================
---  PATH:             example/app/demo_extensions_v1.ads
---  CREATED:          2026-12-29
+--  PATH:             example/src/app/demo_hierarchy.ads
+--  CREATED:          2026-12-28
 --  ============================================================================
 
-package Demo_Extensions_V1 is
+package Demo_Hierarchy is
    procedure Run;
-end Demo_Extensions_V1;
+end Demo_Hierarchy;

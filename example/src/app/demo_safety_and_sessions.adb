@@ -5,7 +5,7 @@
 --  ============================================================================
 --  DESCRIPTION:      Implementacja demonstracji bezpieczeństwa danych i sesji.
 --  ============================================================================
---  PATH:             example/app/demo_safety_and_sessions.adb
+--  PATH:             example/src/app/demo_safety_and_sessions.adb
 --  CREATED:          2026-12-29
 --  ============================================================================
 
@@ -17,7 +17,7 @@ package body Demo_Safety_And_Sessions is
    procedure Run is
    begin
       Ada.Text_IO.New_Line;
-      Ada.Text_IO.Put_Line ("========== [FILE: example/app/demo_safety_and_sessions.adb] ==========");
+      Ada.Text_IO.Put_Line ("========== [FILE: example/src/app/demo_safety_and_sessions.adb] ==========");
       Log.Info
         ("Aktywna sesja",
          [Log.KV ("run_id", Log.Current_Run_Id),

@@ -34,6 +34,11 @@ tests/obj/
 tests/bin/
 example/obj/
 example/bin/
+example/tests/obj/
+example/tests/bin/
+example/alire/
+example/config/
+example/chron_ada_example_metrics.txt
 
 #  Narzędzia jakości kodu, pokrycie GNATcov i metryki
 *.trace

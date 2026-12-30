@@ -3,13 +3,13 @@
 --  AUTHOR:           PyCoder Gabryl
 --  LICENSE:          Apache License 2.0
 --  ============================================================================
---  DESCRIPTION:      Zestaw 6: auto-maskowanie kluczy wrażliwych, run_id,
---                    limit długości wiadomości oraz Flush.
+--  DESCRIPTION:      Zestaw 1: podstawowe poziomy logowania, własny poziom
+--                    liczbowy oraz pola kontekstowe KV i Secret.
 --  ============================================================================
---  PATH:             example/app/demo_safety_and_sessions.ads
---  CREATED:          2026-12-29
+--  PATH:             example/src/app/demo_basics.ads
+--  CREATED:          2026-12-28
 --  ============================================================================
 
-package Demo_Safety_And_Sessions is
+package Demo_Basics is
    procedure Run;
-end Demo_Safety_And_Sessions;
+end Demo_Basics;

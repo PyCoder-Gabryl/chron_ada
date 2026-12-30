@@ -5,7 +5,7 @@
 --  ============================================================================
 --  DESCRIPTION:      Implementacja demonstracji podstawowego API ChronAda.
 --  ============================================================================
---  PATH:             example/app/demo_basics.adb
+--  PATH:             example/src/app/demo_basics.adb
 --  CREATED:          2026-12-28
 --  ============================================================================
 
@@ -18,7 +18,7 @@ package body Demo_Basics is
       Audit_Level : constant Log.Level_Type := 35;
    begin
       Ada.Text_IO.New_Line;
-      Ada.Text_IO.Put_Line ("========== [FILE: example/app/demo_basics.adb] ==========");
+      Ada.Text_IO.Put_Line ("========== [FILE: example/src/app/demo_basics.adb] ==========");
       Log.Trace ("Ten komunikat jest ponizej progu Info i nie pojawi sie");
       Log.Info ("Serwer uruchomiony", [Log.KV ("host", "localhost"), Log.KV ("port", "8080")]);
       Log.Emit (Level => Audit_Level, Message => "Audyt startowy", Fields => [Log.KV ("mode", "demo")]);

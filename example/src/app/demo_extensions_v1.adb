@@ -5,7 +5,7 @@
 --  ============================================================================
 --  DESCRIPTION:      Implementacja demonstracji rozszerzeń Paczki 8.
 --  ============================================================================
---  PATH:             example/app/demo_extensions_v1.adb
+--  PATH:             example/src/app/demo_extensions_v1.adb
 --  CREATED:          2026-12-29
 --  ============================================================================
 
@@ -17,7 +17,7 @@ package body Demo_Extensions_V1 is
    procedure Run is
    begin
       Ada.Text_IO.New_Line;
-      Ada.Text_IO.Put_Line ("========== [FILE: example/app/demo_extensions_v1.adb] ==========");
+      Ada.Text_IO.Put_Line ("========== [FILE: example/src/app/demo_extensions_v1.adb] ==========");
 
       Log.Register_Level (35, "AUDIT");
       Log.Set_Request_Id ("REQ-DEMO-100");

@@ -6,7 +6,7 @@
   <img src="https://img.shields.io/badge/Ada-2022-blue?logo=ada" alt="Ada 2022" />
   <img src="https://img.shields.io/badge/SPARK-L2%20proved-brightgreen" alt="SPARK L2" />
   <img src="https://img.shields.io/badge/AUnit-35%2F35%20passing-success" alt="AUnit" />
-  <img src="https://img.shields.io/badge/version-1.0.0-blue" alt="Version" />
+  <img src="https://img.shields.io/badge/version-1.0.1-blue" alt="Version" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-lightgrey" alt="License" />
   <a href="https://github.com/PyCoder-Gabryl/chron_ada/actions/workflows/ci.yml"><img src="https://github.com/PyCoder-Gabryl/chron_ada/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
 </p>
@@ -17,7 +17,7 @@ A modular, thread-safe logging library for **Ada 2022** with **SPARK** verificat
 
 > **Wersja polska:** [README.md](README.md)
 >
-> **Project status:** stable release `1.0.0`.
+> **Project status:** stable release `1.0.1`.
 
 ---
 
@@ -69,7 +69,7 @@ make check         # syntax (-gnatc) and style (-gnaty, -gnatwe) checks
 make build         # build library (debug)
 make test-aunit    # run 35 AUnit unit tests
 make prove-l1      # SPARK L1 data flow analysis (ChronAda.Levels)
-make run-example   # build and run modular example/basic_demo.adb
+make example-run   # build and run AMU subproject example/
 make verify        # full quality gate before merge
 ```
 
@@ -384,7 +384,7 @@ ORDER BY ts DESC;
 | `src/core/` | Levels (`SPARK_Mode On`), hierarchy, records, safety, limiter, extensions, spans |
 | `src/driver/` | Formatters (`Plain`, `Json`, `Logfmt`), sinks, I/O dispatcher, `.tgz` archiver |
 | `data/configs/` | Compiler `.adc` pragmas and TOML templates |
-| `example/` | `basic_demo.adb` launcher and modular `example/app/demo_*.{ads,adb}` |
+| `example/` | `src/main.adb` launcher and modular `example/src/app/demo_*.{ads,adb}` |
 | `tests/` | AUnit test harness (35 tests across 10 suites) |
 
 ---

@@ -5,7 +5,7 @@
 --  ============================================================================
 --  DESCRIPTION:      Implementacja demonstracji spanów RAII i duration_ms.
 --  ============================================================================
---  PATH:             example/app/demo_spans.adb
+--  PATH:             example/src/app/demo_spans.adb
 --  CREATED:          2026-12-30
 --  ============================================================================
 
@@ -19,7 +19,7 @@ package body Demo_Spans is
       Db : constant Log.Logger_Type := Log.Get ("App.Database");
    begin
       Ada.Text_IO.New_Line;
-      Ada.Text_IO.Put_Line ("========== [FILE: example/app/demo_spans.adb] ==========");
+      Ada.Text_IO.Put_Line ("========== [FILE: example/src/app/demo_spans.adb] ==========");
 
       declare
          S : ChronAda.Spans.Span_Type :=

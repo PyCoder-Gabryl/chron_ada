@@ -3,13 +3,13 @@
 --  AUTHOR:           PyCoder Gabryl
 --  LICENSE:          Apache License 2.0
 --  ============================================================================
---  DESCRIPTION:      Zestaw 1: podstawowe poziomy logowania, własny poziom
---                    liczbowy oraz pola kontekstowe KV i Secret.
+--  DESCRIPTION:      Zestaw 5: jednoczesny zapis w formatach plain, json
+--                    (JSON Lines) i logfmt (styl structlog).
 --  ============================================================================
---  PATH:             example/app/demo_basics.ads
---  CREATED:          2026-12-28
+--  PATH:             example/src/app/demo_formats_and_files.ads
+--  CREATED:          2026-12-29
 --  ============================================================================
 
-package Demo_Basics is
+package Demo_Formats_And_Files is
    procedure Run;
-end Demo_Basics;
+end Demo_Formats_And_Files;

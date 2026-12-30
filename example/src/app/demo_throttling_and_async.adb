@@ -5,7 +5,7 @@
 --  ============================================================================
 --  DESCRIPTION:      Implementacja demonstracji limitera, deduplikacji i async.
 --  ============================================================================
---  PATH:             example/app/demo_throttling_and_async.adb
+--  PATH:             example/src/app/demo_throttling_and_async.adb
 --  CREATED:          2026-12-29
 --  ============================================================================
 
@@ -17,7 +17,7 @@ package body Demo_Throttling_And_Async is
    procedure Run is
    begin
       Ada.Text_IO.New_Line;
-      Ada.Text_IO.Put_Line ("========== [FILE: example/app/demo_throttling_and_async.adb] ==========");
+      Ada.Text_IO.Put_Line ("========== [FILE: example/src/app/demo_throttling_and_async.adb] ==========");
 
       Log.Set_Rate_Limit (Max_Per_Window => 3, Window_Ms => 1_000);
       Log.Set_Dedup_Window (Window_Ms => 500);

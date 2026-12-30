@@ -6,7 +6,7 @@
   <img src="https://img.shields.io/badge/Ada-2022-blue?logo=ada" alt="Ada 2022" />
   <img src="https://img.shields.io/badge/SPARK-L2%20proved-brightgreen" alt="SPARK L2" />
   <img src="https://img.shields.io/badge/AUnit-35%2F35%20passing-success" alt="AUnit" />
-  <img src="https://img.shields.io/badge/version-1.0.0-blue" alt="Version" />
+  <img src="https://img.shields.io/badge/version-1.0.1-blue" alt="Version" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-lightgrey" alt="License" />
   <a href="https://github.com/PyCoder-Gabryl/chron_ada/actions/workflows/ci.yml"><img src="https://github.com/PyCoder-Gabryl/chron_ada/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
 </p>
@@ -17,7 +17,7 @@ Modułowa, wielowątkowo bezpieczna biblioteka logowania dla języka **Ada 2022*
 
 > **English version:** [README-en.md](README-en.md)
 >
-> **Status projektu:** wydanie stabilne `1.0.0`.
+> **Status projektu:** wydanie stabilne `1.0.1`.
 
 ---
 
@@ -68,7 +68,7 @@ make check         # diagnostyka składni (-gnatc) i stylu (-gnaty, -gnatwe)
 make build         # kompilacja biblioteki (debug)
 make test-aunit    # uruchomienie 35 testów jednostkowych AUnit
 make prove-l1      # analiza przepływu danych SPARK L1 (ChronAda.Levels)
-make run-example   # kompilacja i uruchomienie modułowego example/basic_demo.adb
+make example-run   # kompilacja i uruchomienie podprojektu example/ (AMU)
 make verify        # pełna bramka jakości przed scaleniem
 ```
 
@@ -470,7 +470,7 @@ ORDER BY cnt DESC;
 | `src/core/` | Poziomy (`SPARK_Mode On`), hierarchia, rekordy, bezpieczeństwo, limiter, rozszerzenia |
 | `src/driver/` | Formattery (`Plain`, `Json`, `Logfmt`), sinki, dyspozytor I/O i archiwizator `.tgz` |
 | `data/configs/` | Pragmy kompilatora `.adc` oraz szablony `templates/{dev,test,prod,simulation_prod}.toml` |
-| `example/` | Launcher `basic_demo.adb` oraz modułowe przykłady w `example/app/demo_*.{ads,adb}` |
+| `example/` | Launcher `src/main.adb` oraz modułowe przykłady w `example/src/app/demo_*.{ads,adb}` |
 | `tests/` | Uprząż testowa AUnit (35 testów w 10 zestawach) |
 
 ---

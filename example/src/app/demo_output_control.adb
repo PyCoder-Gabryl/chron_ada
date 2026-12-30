@@ -6,7 +6,7 @@
 --  DESCRIPTION:      Implementacja demonstracji kontroli wyjścia, trybów
 --                    oraz wygodnego logowania wyjątków.
 --  ============================================================================
---  PATH:             example/app/demo_output_control.adb
+--  PATH:             example/src/app/demo_output_control.adb
 --  CREATED:          2026-12-28
 --  ============================================================================
 
@@ -20,7 +20,7 @@ package body Demo_Output_Control is
       Ui : constant Log.Logger_Type := Log.Get ("App.UI");
    begin
       Ada.Text_IO.New_Line;
-      Ada.Text_IO.Put_Line ("========== [FILE: example/app/demo_output_control.adb] ==========");
+      Ada.Text_IO.Put_Line ("========== [FILE: example/src/app/demo_output_control.adb] ==========");
 
       --  1. Verbose per wywołanie oraz per gałąź (src=plik:linia, task=..., .fff).
       Log.Info ("Wpis z jednorazowym Verbose", [Log.KV ("step", "1")], Verbose => True);
