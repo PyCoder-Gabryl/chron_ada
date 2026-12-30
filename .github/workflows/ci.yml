@@ -44,8 +44,10 @@ jobs:
       - name: SPARK L2 (AoRTE)
         run: alr exec -- make prove-l2
 
-      - name: Build example application
-        run: alr exec -- make build-example
+      - name: Build and test example subproject
+        run: |
+          alr exec -- make example-build
+          alr exec -- make example-test-aunit
 
   macos:
     name: macOS (optional check)
@@ -66,4 +68,4 @@ jobs:
           alr -n build
           alr exec -- make check
           alr exec -- make test-aunit
-          alr exec -- make build-example
+          alr exec -- make example-build
