@@ -29,3 +29,18 @@
   - [ ] Kolorowanie pojedynczych tokenow w linii konsoli
   - [ ] Podglad surowych bajtow (Hexdump)
   - [ ] Kompresja zrotowanych plikow od razu przy rotacji
+  - [ ] Ochrona przed Log Injection (CRLF stripping w trybie `Plain`)
+  - [ ] Ikony statusu w konsoli w TOML (`icons = "none" | "emoji" | "nerd"` - Nerd Font)
+  - [ ] Automatyczne lapanie smierci zadan w tle (`Ada.Task_Termination`)
+  - [ ] Prog wolnych operacji w `Spans` (`Slow_Threshold_Ms` - loguj tylko wolne)
+  - [ ] Exponential Backoff dla powtarzajacych sie bledow (1, 2, 4, 8, 16...)
+  - [ ] Czasowe wyciszenie galezi (`Mute_For (Duration)`)
+  - [ ] Symlink `latest.log` / `latest.jsonl` do biezacego pliku sesji
+  - [ ] Wybor strefy/formatu czasu w TOML (`UTC` | `Local` | `Unix_Ms`) i numer sekwencyjny `seq`
+  - [ ] `chron-tail --pretty` (wieloliniowy, czytelny JSON w podgladzie bez psucia `.jsonl`)
+  - [ ] Walidator TOML bez przelaczania (`Log.Validate_Config` / `chron-log --check-config`)
+  - [ ] Filtrowanie po wartosci pola (`Drop_If_Field`, np. `healthcheck=true`)
+  - [ ] Sampling losowy procentowy (np. `10%` zamiast sztywno co N-ty)
+  - [ ] Asercja logujaca (`Log.Assert_Log` z wyzwalaniem Flight Recordera)
+  - [ ] Statystyki czasow dla `Spans` w `Stats_Report` (`count`, `avg`, `max`)
+  - [ ] Opcjonalny sink `systemd-journald` (Linux, poza rdzeniem)
