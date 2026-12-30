@@ -16,6 +16,7 @@
 
 with Ada.Exceptions;
 with GNAT.Source_Info;
+private with Ada.Containers.Vectors;
 private with Ada.Strings.Unbounded;
 
 package ChronAda is
@@ -41,6 +42,8 @@ package ChronAda is
    subtype Memory_Capacity is Positive range 1 .. 100_000;
    Default_Memory_Capacity : constant Memory_Capacity := 1_000;
 
+   type Field_Kind_Type is (Field_String, Field_Integer, Field_Boolean, Field_Float);
+
    type Field_Type is private;
    type Field_Array is array (Positive range <>) of Field_Type;
    No_Fields : constant Field_Array;
@@ -52,6 +55,14 @@ package ChronAda is
    --  =========================================================================
 
    function KV (Key : in String; Value : in String) return Field_Type;
+
+   function KV_Int (Key : in String; Value : in Long_Long_Integer) return Field_Type;
+
+   function KV_Bool (Key : in String; Value : in Boolean) return Field_Type;
+
+   function KV_Float (Key : in String; Value : in Long_Float) return Field_Type;
+
+   function Kind_Of (Field : in Field_Type) return Field_Kind_Type;
 
    function Secret (Key : in String; Value : in String) return Field_Type;
 
@@ -229,6 +240,18 @@ package ChronAda is
 
    function Name_Of (Self : in Logger_Type) return String;
 
+   --  Tworzy logger potomny z przyklejonymi polami kontekstowymi.
+   function With_Fields
+     (Self   : in Logger_Type;
+      Fields : in Field_Array) return Logger_Type
+     with SPARK_Mode => Off;
+
+   --  Sprawdza, czy wpis na poziomie Level przeszedlby filtr (Focus/Mute/Level).
+   function Is_Enabled
+     (Self  : in Logger_Type;
+      Level : in Level_Type) return Boolean
+     with Volatile_Function, SPARK_Mode => Off;
+
    procedure Set_Level
      (Self      : in Logger_Type;
       Min_Level : in Level_Type);
@@ -297,6 +320,44 @@ package ChronAda is
       Source_Line : in Positive    := GNAT.Source_Info.Line)
      with SPARK_Mode => Off;
 
+   procedure Info_Once
+     (Self        : in Logger_Type;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
+
+   procedure Warn_Once
+     (Self        : in Logger_Type;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
+
+   procedure Warn_If
+     (Self        : in Logger_Type;
+      Condition   : in Boolean;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
+
+   procedure Error_If
+     (Self        : in Logger_Type;
+      Condition   : in Boolean;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
+
    procedure Warn
      (Self        : in Logger_Type;
       Message     : in String;
@@ -351,6 +412,45 @@ package ChronAda is
 
    procedure Emit
      (Level       : in Level_Type;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
+
+   function Is_Enabled (Level : in Level_Type) return Boolean
+     with Volatile_Function, SPARK_Mode => Off;
+
+   procedure Reset_Once;
+
+   procedure Info_Once
+     (Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
+
+   procedure Warn_Once
+     (Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
+
+   procedure Warn_If
+     (Condition   : in Boolean;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line)
+     with SPARK_Mode => Off;
+
+   procedure Error_If
+     (Condition   : in Boolean;
       Message     : in String;
       Fields      : in Field_Array := No_Fields;
       Verbose     : in Boolean     := False;
@@ -458,13 +558,19 @@ private
    type Field_Type is record
       Key       : Ada.Strings.Unbounded.Unbounded_String;
       Value     : Ada.Strings.Unbounded.Unbounded_String;
-      Sensitive : Boolean := False;
+      Kind      : Field_Kind_Type := Field_String;
+      Sensitive : Boolean         := False;
    end record;
+
+   package Bound_Field_Vectors is new Ada.Containers.Vectors
+     (Index_Type   => Positive,
+      Element_Type => Field_Type);
 
    No_Fields : constant Field_Array (1 .. 0) := [others => <>];
 
    type Logger_Type is tagged record
-      Name : Ada.Strings.Unbounded.Unbounded_String;
+      Name   : Ada.Strings.Unbounded.Unbounded_String;
+      Bounds : Bound_Field_Vectors.Vector;
    end record;
 
 end ChronAda;

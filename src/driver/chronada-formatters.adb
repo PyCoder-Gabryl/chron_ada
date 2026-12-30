@@ -324,13 +324,21 @@ package body ChronAda.Formatters is
 
             Append (Result, '"');
             Append (Result, Escape_Json (Key_Of (Field)));
-            Append (Result, """:""");
+            Append (Result, """:");
             if Is_Sensitive (Field) then
+               Append (Result, '"');
                Append (Result, Masked_Placeholder);
+               Append (Result, '"');
             else
-               Append (Result, Escape_Json (Value_Of (Field)));
+               case Kind_Of (Field) is
+                  when Field_String =>
+                     Append (Result, '"');
+                     Append (Result, Escape_Json (Value_Of (Field)));
+                     Append (Result, '"');
+                  when Field_Integer | Field_Boolean | Field_Float =>
+                     Append (Result, Value_Of (Field));
+               end case;
             end if;
-            Append (Result, '"');
          end loop;
          Append (Result, '}');
       end if;

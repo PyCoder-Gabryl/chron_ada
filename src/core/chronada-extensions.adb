@@ -11,7 +11,10 @@
 
 with Ada.Characters.Handling;
 with Ada.Characters.Latin_1;
+with Ada.Containers.Indefinite_Hashed_Sets;
+with Ada.Strings.Hash;
 with Ada.Strings.Unbounded;
+with Ada.Task_Attributes;
 
 package body ChronAda.Extensions is
    pragma SPARK_Mode (Off);
@@ -22,6 +25,24 @@ package body ChronAda.Extensions is
 
    type Level_Name_Array is array (Level_Type) of Unbounded_String;
    type Level_Count_Array is array (Level_Type) of Natural;
+
+   --  Izolowany per zadanie (task-local) identyfikator Request_ID.
+   --  Automatycznie zwalniany przy zakonczeniu kazdego zadania Ada.
+   package Task_Req_Id is new Ada.Task_Attributes
+     (Attribute     => Unbounded_String,
+      Initial_Value => Null_Unbounded_String);
+
+   Max_Once_Keys : constant Positive := 1_024;
+
+   package Once_Sets is new Ada.Containers.Indefinite_Hashed_Sets
+     (Element_Type        => String,
+      Hash                => Ada.Strings.Hash,
+      Equivalent_Elements => "=");
+
+   function Make_Once_Key
+     (Logger_Name : in String;
+      Level       : in Level_Type;
+      Message     : in String) return String;
 
    protected State is
       procedure Set_Custom_Name (Level : in Level_Type; Upper_Name : in String);
@@ -45,9 +66,8 @@ package body ChronAda.Extensions is
       procedure Check_Sample (Level : in Level_Type; Allowed : out Boolean);
       procedure Clear_Sampling;
 
-      procedure Set_Req_Id (Id : in String);
-      procedure Clear_Req_Id;
-      function Get_Req_Id return String;
+      procedure Check_Once (Key : in String; First_Time : out Boolean);
+      procedure Clear_Once;
 
       procedure Set_Callback (Hook : in Log_Hook_Access);
       function Get_Callback return Log_Hook_Access;
@@ -61,9 +81,22 @@ package body ChronAda.Extensions is
       Sample_Every     : Positive          := 1;
       Sample_Max_Level : Level_Type        := Level_Debug;
       Sample_Counter   : Natural           := 0;
-      Req_Id           : Unbounded_String  := Null_Unbounded_String;
+      Once_Keys        : Once_Sets.Set;
       Callback         : Log_Hook_Access   := null;
    end State;
+
+   function Make_Once_Key
+     (Logger_Name : in String;
+      Level       : in Level_Type;
+      Message     : in String) return String is
+   begin
+      return
+        Ada.Characters.Handling.To_Lower (Logger_Name)
+        & "|"
+        & Level_Type'Image (Level)
+        & "|"
+        & Message;
+   end Make_Once_Key;
 
    protected body State is
 
@@ -190,20 +223,22 @@ package body ChronAda.Extensions is
          Sample_Counter   := 0;
       end Clear_Sampling;
 
-      procedure Set_Req_Id (Id : in String) is
+      procedure Check_Once (Key : in String; First_Time : out Boolean) is
       begin
-         Req_Id := To_Unbounded_String (Id);
-      end Set_Req_Id;
+         if Once_Keys.Contains (Key) then
+            First_Time := False;
+         else
+            if Natural (Once_Keys.Length) < Max_Once_Keys then
+               Once_Keys.Insert (Key);
+            end if;
+            First_Time := True;
+         end if;
+      end Check_Once;
 
-      procedure Clear_Req_Id is
+      procedure Clear_Once is
       begin
-         Req_Id := Null_Unbounded_String;
-      end Clear_Req_Id;
-
-      function Get_Req_Id return String is
-      begin
-         return To_String (Req_Id);
-      end Get_Req_Id;
+         Once_Keys.Clear;
+      end Clear_Once;
 
       procedure Set_Callback (Hook : in Log_Hook_Access) is
       begin
@@ -366,17 +401,33 @@ package body ChronAda.Extensions is
 
    procedure Set_Request_Id (Id : in String) is
    begin
-      State.Set_Req_Id (Id);
+      Task_Req_Id.Set_Value (To_Unbounded_String (Id));
    end Set_Request_Id;
 
    procedure Clear_Request_Id is
    begin
-      State.Clear_Req_Id;
+      Task_Req_Id.Set_Value (Null_Unbounded_String);
    end Clear_Request_Id;
 
    function Current_Request_Id return String is
    begin
-      return State.Get_Req_Id;
+      return To_String (Task_Req_Id.Value);
    end Current_Request_Id;
+
+   function Should_Emit_Once
+     (Logger_Name : in String;
+      Level       : in Level_Type;
+      Message     : in String) return Boolean
+   is
+      First : Boolean := False;
+   begin
+      State.Check_Once (Make_Once_Key (Logger_Name, Level, Message), First);
+      return First;
+   end Should_Emit_Once;
+
+   procedure Reset_Once is
+   begin
+      State.Clear_Once;
+   end Reset_Once;
 
 end ChronAda.Extensions;

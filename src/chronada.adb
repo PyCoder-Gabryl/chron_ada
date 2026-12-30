@@ -12,6 +12,7 @@
 --  CREATED:          2026-12-16
 --  ============================================================================
 
+with Ada.Long_Float_Text_IO;
 with Ada.Unchecked_Conversion;
 with ChronAda.Archive;
 with ChronAda.Config;
@@ -28,6 +29,10 @@ package body ChronAda is
 
    --  Deklaracje zapowiadające procedur pomocniczych wymagane przez -gnatys.
    function Format_Source (File : in String; Line : in Positive) return String;
+   function Format_Float_Json (Value : in Long_Float) return String;
+   function Merge_Fields
+     (Self        : in Logger_Type;
+      Call_Fields : in Field_Array) return Field_Array;
    procedure Emit_Exception_Internal
      (Logger_Name  : in String;
       E            : in Ada.Exceptions.Exception_Occurrence;
@@ -42,6 +47,53 @@ package body ChronAda is
    --  =========================================================================
    --  POMOCNICZE FUNKCJE WEWNĘTRZNE
    --  =========================================================================
+
+   function Format_Float_Json (Value : in Long_Float) return String is
+      Buf   : String (1 .. 64) := [others => ' '];
+      First : Positive := Buf'First;
+      Last  : Natural  := Buf'Last;
+   begin
+      if not Value'Valid or else abs Value > 1.0e15 then
+         return "0.0";
+      end if;
+
+      Ada.Long_Float_Text_IO.Put (To => Buf, Item => Value, Aft => 4, Exp => 0);
+      while First <= Buf'Last and then Buf (First) = ' ' loop
+         First := First + 1;
+      end loop;
+      while Last > First and then Buf (Last) = '0' and then Buf (Last - 1) /= '.' loop
+         Last := Last - 1;
+      end loop;
+      return Buf (First .. Last);
+   exception
+      when others =>
+         return "0.0";
+   end Format_Float_Json;
+
+   function Merge_Fields
+     (Self        : in Logger_Type;
+      Call_Fields : in Field_Array) return Field_Array
+   is
+      Bound_Len : constant Natural := Natural (Self.Bounds.Length);
+   begin
+      if Bound_Len = 0 then
+         return Call_Fields;
+      end if;
+
+      declare
+         Merged : Field_Array (1 .. Bound_Len + Call_Fields'Length);
+         Idx    : Positive := 1;
+      begin
+         for Field of Self.Bounds loop
+            Merged (Idx) := Field;
+            Idx := Idx + 1;
+         end loop;
+         if Call_Fields'Length > 0 then
+            Merged (Bound_Len + 1 .. Merged'Last) := Call_Fields;
+         end if;
+         return Merged;
+      end;
+   end Merge_Fields;
 
    function Format_Source (File : in String; Line : in Positive) return String is
       Img : constant String := Positive'Image (Line);
@@ -99,14 +151,50 @@ package body ChronAda is
       return
         (Key       => To_Unbounded_String (Key),
          Value     => To_Unbounded_String (Value),
+         Kind      => Field_String,
          Sensitive => False);
    end KV;
+
+   function KV_Int (Key : in String; Value : in Long_Long_Integer) return Field_Type is
+      Img   : constant String   := Long_Long_Integer'Image (Value);
+      First : constant Positive := (if Img (Img'First) = ' ' then Img'First + 1 else Img'First);
+   begin
+      return
+        (Key       => To_Unbounded_String (Key),
+         Value     => To_Unbounded_String (Img (First .. Img'Last)),
+         Kind      => Field_Integer,
+         Sensitive => False);
+   end KV_Int;
+
+   function KV_Bool (Key : in String; Value : in Boolean) return Field_Type is
+   begin
+      return
+        (Key       => To_Unbounded_String (Key),
+         Value     => To_Unbounded_String (if Value then "true" else "false"),
+         Kind      => Field_Boolean,
+         Sensitive => False);
+   end KV_Bool;
+
+   function KV_Float (Key : in String; Value : in Long_Float) return Field_Type is
+   begin
+      return
+        (Key       => To_Unbounded_String (Key),
+         Value     => To_Unbounded_String (Format_Float_Json (Value)),
+         Kind      => Field_Float,
+         Sensitive => False);
+   end KV_Float;
+
+   function Kind_Of (Field : in Field_Type) return Field_Kind_Type is
+   begin
+      return Field.Kind;
+   end Kind_Of;
 
    function Secret (Key : in String; Value : in String) return Field_Type is
    begin
       return
         (Key       => To_Unbounded_String (Key),
          Value     => To_Unbounded_String (Value),
+         Kind      => Field_String,
          Sensitive => True);
    end Secret;
 
@@ -434,13 +522,34 @@ package body ChronAda is
 
    function Get (Name : in String) return Logger_Type is
    begin
-      return (Name => To_Unbounded_String (ChronAda.Hierarchy.Normalize_Name (Name)));
+      return
+        (Name   => To_Unbounded_String (ChronAda.Hierarchy.Normalize_Name (Name)),
+         Bounds => Bound_Field_Vectors.Empty_Vector);
    end Get;
 
    function Name_Of (Self : in Logger_Type) return String is
    begin
       return To_String (Self.Name);
    end Name_Of;
+
+   function With_Fields
+     (Self   : in Logger_Type;
+      Fields : in Field_Array) return Logger_Type
+   is
+      Child : Logger_Type := Self;
+   begin
+      for Field of Fields loop
+         Child.Bounds.Append (Field);
+      end loop;
+      return Child;
+   end With_Fields;
+
+   function Is_Enabled
+     (Self  : in Logger_Type;
+      Level : in Level_Type) return Boolean is
+   begin
+      return ChronAda.Hierarchy.Should_Emit (To_String (Self.Name), Level);
+   end Is_Enabled;
 
    procedure Set_Level
      (Self      : in Logger_Type;
@@ -515,7 +624,7 @@ package body ChronAda is
       ChronAda.IO.Write_Entry
         (Level       => Level,
          Message     => Message,
-         Fields      => Fields,
+         Fields      => Merge_Fields (Self, Fields),
          Logger_Name => To_String (Self.Name),
          Verbose     => Verbose,
          Source      => Format_Source (Source_File, Source_Line));
@@ -571,6 +680,60 @@ package body ChronAda is
          Source_File => Source_File,
          Source_Line => Source_Line);
    end Info;
+
+   procedure Info_Once
+     (Self        : in Logger_Type;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line) is
+   begin
+      if ChronAda.Extensions.Should_Emit_Once (To_String (Self.Name), Level_Info, Message) then
+         Self.Info (Message, Fields, Verbose, Source_File, Source_Line);
+      end if;
+   end Info_Once;
+
+   procedure Warn_Once
+     (Self        : in Logger_Type;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line) is
+   begin
+      if ChronAda.Extensions.Should_Emit_Once (To_String (Self.Name), Level_Warn, Message) then
+         Self.Warn (Message, Fields, Verbose, Source_File, Source_Line);
+      end if;
+   end Warn_Once;
+
+   procedure Warn_If
+     (Self        : in Logger_Type;
+      Condition   : in Boolean;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line) is
+   begin
+      if Condition then
+         Self.Warn (Message, Fields, Verbose, Source_File, Source_Line);
+      end if;
+   end Warn_If;
+
+   procedure Error_If
+     (Self        : in Logger_Type;
+      Condition   : in Boolean;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line) is
+   begin
+      if Condition then
+         Self.Error (Message, Fields, Verbose, Source_File, Source_Line);
+      end if;
+   end Error_If;
 
    procedure Warn
      (Self        : in Logger_Type;
@@ -655,7 +818,7 @@ package body ChronAda is
          E            => E,
          Message      => Message,
          Level        => Level,
-         Fields       => Fields,
+         Fields       => Merge_Fields (Self, Fields),
          Include_Info => Include_Info,
          Verbose      => Verbose,
          Source_File  => Source_File,
@@ -681,6 +844,66 @@ package body ChronAda is
          Verbose => Verbose,
          Source  => Format_Source (Source_File, Source_Line));
    end Emit;
+
+   function Is_Enabled (Level : in Level_Type) return Boolean is
+   begin
+      return ChronAda.Hierarchy.Should_Emit ("", Level);
+   end Is_Enabled;
+
+   procedure Reset_Once is
+   begin
+      ChronAda.Extensions.Reset_Once;
+   end Reset_Once;
+
+   procedure Info_Once
+     (Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line) is
+   begin
+      if ChronAda.Extensions.Should_Emit_Once ("", Level_Info, Message) then
+         Info (Message, Fields, Verbose, Source_File, Source_Line);
+      end if;
+   end Info_Once;
+
+   procedure Warn_Once
+     (Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line) is
+   begin
+      if ChronAda.Extensions.Should_Emit_Once ("", Level_Warn, Message) then
+         Warn (Message, Fields, Verbose, Source_File, Source_Line);
+      end if;
+   end Warn_Once;
+
+   procedure Warn_If
+     (Condition   : in Boolean;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line) is
+   begin
+      if Condition then
+         Warn (Message, Fields, Verbose, Source_File, Source_Line);
+      end if;
+   end Warn_If;
+
+   procedure Error_If
+     (Condition   : in Boolean;
+      Message     : in String;
+      Fields      : in Field_Array := No_Fields;
+      Verbose     : in Boolean     := False;
+      Source_File : in String      := GNAT.Source_Info.File;
+      Source_Line : in Positive    := GNAT.Source_Info.Line) is
+   begin
+      if Condition then
+         Error (Message, Fields, Verbose, Source_File, Source_Line);
+      end if;
+   end Error_If;
 
    procedure Trace
      (Message     : in String;

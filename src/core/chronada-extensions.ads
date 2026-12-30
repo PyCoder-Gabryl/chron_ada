@@ -84,4 +84,15 @@ package ChronAda.Extensions is
    procedure Clear_Request_Id;
    function Current_Request_Id return String;
 
+   --  =========================================================================
+   --  LOGOWANIE JEDNORAZOWE (Info_Once / Warn_Once)
+   --  =========================================================================
+
+   function Should_Emit_Once
+     (Logger_Name : in String;
+      Level       : in Level_Type;
+      Message     : in String) return Boolean;
+
+   procedure Reset_Once;
+
 end ChronAda.Extensions;
