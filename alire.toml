@@ -25,7 +25,7 @@ description = "ChronAda Logger - biblioteka logowania dla Ada 2022"
 long-description = """
 Modułowa biblioteka logowania w języku Ada 2022 ze wsparciem SPARK i testami AUnit.
 """
-version = "1.0.1"
+version = "1.1.0"
 
 authors = ["PyCoder Gabryl"]
 maintainers = ["PyCoder Gabryl <pycoder.gabryl@gmail.com>"]

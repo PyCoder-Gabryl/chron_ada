@@ -47,7 +47,9 @@ jobs:
       - name: Build and test example subproject
         run: |
           alr exec -- make example-build
+          alr exec -- gprbuild -p -P tools/tools.gpr
           alr exec -- make example-test-aunit
+          alr exec -- gprbuild -p -P tools/tools.gpr
 
   macos:
     name: macOS (optional check)

@@ -5,8 +5,8 @@
 <p>
   <img src="https://img.shields.io/badge/Ada-2022-blue?logo=ada" alt="Ada 2022" />
   <img src="https://img.shields.io/badge/SPARK-L2%20proved-brightgreen" alt="SPARK L2" />
-  <img src="https://img.shields.io/badge/AUnit-35%2F35%20passing-success" alt="AUnit" />
-  <img src="https://img.shields.io/badge/version-1.0.1-blue" alt="Version" />
+  <img src="https://img.shields.io/badge/AUnit-45%2F45%20passing-success" alt="AUnit" />
+  <img src="https://img.shields.io/badge/version-1.1.0-blue" alt="Version" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-lightgrey" alt="License" />
   <a href="https://github.com/PyCoder-Gabryl/chron_ada/actions/workflows/ci.yml"><img src="https://github.com/PyCoder-Gabryl/chron_ada/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
 </p>
@@ -17,7 +17,7 @@ Modułowa, wielowątkowo bezpieczna biblioteka logowania dla języka **Ada 2022*
 
 > **English version:** [README-en.md](README-en.md)
 >
-> **Status projektu:** wydanie stabilne `1.0.1`.
+> **Status projektu:** wydanie stabilne `1.1.0`.
 
 ---
 
@@ -66,7 +66,7 @@ Modułowa, wielowątkowo bezpieczna biblioteka logowania dla języka **Ada 2022*
 ```bash
 make check         # diagnostyka składni (-gnatc) i stylu (-gnaty, -gnatwe)
 make build         # kompilacja biblioteki (debug)
-make test-aunit    # uruchomienie 35 testów jednostkowych AUnit
+make test-aunit    # uruchomienie 45 testów jednostkowych AUnit
 make prove-l1      # analiza przepływu danych SPARK L1 (ChronAda.Levels)
 make example-run   # kompilacja i uruchomienie podprojektu example/ (AMU)
 make verify        # pełna bramka jakości przed scaleniem
@@ -461,6 +461,18 @@ ORDER BY cnt DESC;
 
 ---
 
+## Nowości `1.1.0` i narzędzia CLI (`tools/`)
+
+- **Typowane pola i ergonomia:** `KV_Int`, `KV_Bool`, `KV_Float` (natywne liczby i booleany w `.jsonl`), `With_Fields` (bound loggers), `Is_Enabled`, `Info_Once`/`Warn_Once`, `Warn_If`/`Error_If`.
+- **Kontekst per zadanie (`Ada.Task_Attributes`):** izolowany `Request_ID` między zadaniami w TUI/GUI/serwerach.
+- **Konsola i środowisko:** `colors = "auto" | "always" | "never"` (`isatty`), `errors_to_stderr`, `CHRON_LOG_LEVEL="info,App.Net=debug"` (`Apply_Level_Spec`), limit wartości `KV` (`max_field_value_length = 512`), batching `flush_every_n`, `async_overflow = "block" | "drop_newest"` oraz `flush_interval_ms`.
+- **Diagnostyka i dysk:** Flight Recorder (`Set_Flight_Recorder` — zrzut ostatnich `N` wpisów `DEBUG`/`TRACE` przy `ERROR`), SHA-256 hash chaining (`Set_Hash_Chaining`), alertowanie sliding-window (`Configure_Alert`), `mirror_levels`, `archive_format = "tgz" | "zst"` (fallback na `.tgz` przy braku `zstd`) oraz `max_total_disk_mb` (`Enforce_Disk_Quota`).
+- **Narzędzia CLI (`alr exec -- gprbuild -p -P tools/tools.gpr`):**
+  - `tools/bin/chron-tail` — kolorowy podgląd `.jsonl` w osobnym oknie (`--follow`, `--level`, `--logger`, `--req`, `--grep`, `--spawn` lub TOML `[tail] auto_open = true`).
+  - `tools/bin/chron-log` + `tools/shell/chron.{sh,zsh}` — logowanie ze skryptów `bash`/`zsh`/CI z domyślnym prefiksem `shell`.
+
+---
+
 ## Struktura katalogów
 
 | Katalog | Rola |
@@ -471,7 +483,8 @@ ORDER BY cnt DESC;
 | `src/driver/` | Formattery (`Plain`, `Json`, `Logfmt`), sinki, dyspozytor I/O i archiwizator `.tgz` |
 | `data/configs/` | Pragmy kompilatora `.adc` oraz szablony `templates/{dev,test,prod,simulation_prod}.toml` |
 | `example/` | Launcher `src/main.adb` oraz modułowe przykłady w `example/src/app/demo_*.{ads,adb}` |
-| `tests/` | Uprząż testowa AUnit (35 testów w 10 zestawach) |
+| `tools/` | Narzędzia CLI `chron-tail`, `chron-log` oraz helpery `shell/chron.{sh,zsh}` |
+| `tests/` | Uprząż testowa AUnit (45 testów w 13 zestawach) |
 
 ---
 

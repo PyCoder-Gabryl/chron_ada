@@ -60,3 +60,10 @@ dedup_window_ms = 0
 async_mode = false
 async_overflow = "drop_newest"
 flush_interval_ms = 0
+
+[tail]
+#  Automatyczne otwieranie chron-tail w nowym oknie/zakladce terminala.
+auto_open = false
+#  Opcjonalna nazwa terminala: tmux | iterm2 | terminal | kitty | wezterm | gnome-terminal
+#  Pusty ciag = autodetekcja biezacego lub domyslnego terminala.
+terminal = ""

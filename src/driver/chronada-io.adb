@@ -22,6 +22,7 @@ with Ada.Finalization;
 with Ada.Synchronous_Task_Control;
 with Ada.Task_Identification;
 with Ada.Text_IO;
+with ChronAda.Archive;
 with ChronAda.Diagnostics;
 with ChronAda.Extensions;
 with ChronAda.Hierarchy;
@@ -406,6 +407,16 @@ package body ChronAda.IO is
          Default_File.Set_Run_Id (New_Run_Id);
          Default_File.Open (Log_Dir => Log_Dir, Stamp => Now);
          Write_Session_Lock (Log_Dir, New_Run_Id);
+         if Log_Dir'Length > 0 and then ChronAda.Archive.Get_Max_Disk_Mb > 0 then
+            declare
+               Quota_Deleted : Natural := 0;
+               Max_B         : constant Long_Long_Integer :=
+                 Long_Long_Integer (ChronAda.Archive.Get_Max_Disk_Mb) * 1_048_576;
+            begin
+               ChronAda.Archive.Enforce_Disk_Quota (Log_Dir, Max_B, Quota_Deleted);
+               pragma Unreferenced (Quota_Deleted);
+            end;
+         end if;
       end;
 
       if Crashed then
@@ -673,6 +684,13 @@ package body ChronAda.IO is
    begin
       return Runtime_State.Get_Prev_Details;
    end Previous_Crash_Details;
+
+   function Current_Log_Path return String is
+      Lock_Guard : Lock_Guard_Type;
+      pragma Unreferenced (Lock_Guard);
+   begin
+      return Default_File.Current_Path;
+   end Current_Log_Path;
 
    procedure Set_Mode (Mode : in Mode_Type) is
    begin

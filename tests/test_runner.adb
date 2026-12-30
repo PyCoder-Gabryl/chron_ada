@@ -31,6 +31,7 @@ with Test_Safety_And_Sessions;
 with Test_Sample;
 with Test_Sinks;
 with Test_Spans;
+with Test_Tail_Config;
 with Test_Throttling_And_Async;
 
 procedure Test_Runner is
@@ -72,6 +73,8 @@ procedure Test_Runner is
         new Test_Console_Env_Perf.Test_Case;
       Diag_TC      : constant AUnit.Test_Cases.Test_Case_Access :=
         new Test_Diagnostics.Test_Case;
+      Tail_TC      : constant AUnit.Test_Cases.Test_Case_Access :=
+        new Test_Tail_Config.Test_Case;
    begin
       Ret.Add_Test (Core_TC);
       Ret.Add_Test (Sinks_TC);
@@ -87,6 +90,7 @@ procedure Test_Runner is
       Ret.Add_Test (Ergo_TC);
       Ret.Add_Test (Perf_TC);
       Ret.Add_Test (Diag_TC);
+      Ret.Add_Test (Tail_TC);
       return Ret;
    end Suite;
 

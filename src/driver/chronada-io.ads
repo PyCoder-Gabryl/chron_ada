@@ -40,6 +40,8 @@ package ChronAda.IO is
 
    function Previous_Crash_Details return String;
 
+   function Current_Log_Path return String;
+
    procedure Set_Async_Mode (Enabled : in Boolean);
 
    function Is_Async_Mode return Boolean;

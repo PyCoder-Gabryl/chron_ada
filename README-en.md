@@ -5,8 +5,8 @@
 <p>
   <img src="https://img.shields.io/badge/Ada-2022-blue?logo=ada" alt="Ada 2022" />
   <img src="https://img.shields.io/badge/SPARK-L2%20proved-brightgreen" alt="SPARK L2" />
-  <img src="https://img.shields.io/badge/AUnit-35%2F35%20passing-success" alt="AUnit" />
-  <img src="https://img.shields.io/badge/version-1.0.1-blue" alt="Version" />
+  <img src="https://img.shields.io/badge/AUnit-45%2F45%20passing-success" alt="AUnit" />
+  <img src="https://img.shields.io/badge/version-1.1.0-blue" alt="Version" />
   <img src="https://img.shields.io/badge/license-Apache--2.0-lightgrey" alt="License" />
   <a href="https://github.com/PyCoder-Gabryl/chron_ada/actions/workflows/ci.yml"><img src="https://github.com/PyCoder-Gabryl/chron_ada/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
 </p>
@@ -17,7 +17,7 @@ A modular, thread-safe logging library for **Ada 2022** with **SPARK** verificat
 
 > **Wersja polska:** [README.md](README.md)
 >
-> **Project status:** stable release `1.0.1`.
+> **Project status:** stable release `1.1.0`.
 
 ---
 
@@ -67,7 +67,7 @@ A modular, thread-safe logging library for **Ada 2022** with **SPARK** verificat
 ```bash
 make check         # syntax (-gnatc) and style (-gnaty, -gnatwe) checks
 make build         # build library (debug)
-make test-aunit    # run 35 AUnit unit tests
+make test-aunit    # run 45 AUnit unit tests
 make prove-l1      # SPARK L1 data flow analysis (ChronAda.Levels)
 make example-run   # build and run AMU subproject example/
 make verify        # full quality gate before merge
@@ -375,6 +375,18 @@ ORDER BY ts DESC;
 
 ---
 
+## What's New in `1.1.0` & CLI Tools (`tools/`)
+
+- **Typed fields & ergonomics:** `KV_Int`, `KV_Bool`, `KV_Float` (native JSON numbers/booleans in `.jsonl`), `With_Fields` (bound loggers), `Is_Enabled`, `Info_Once`/`Warn_Once`, `Warn_If`/`Error_If`.
+- **Task-local context (`Ada.Task_Attributes`):** isolated `Request_ID` per Ada task across TUI/GUI/servers.
+- **Console & env overrides:** `colors = "auto" | "always" | "never"` (`isatty`), `errors_to_stderr`, `CHRON_LOG_LEVEL="info,App.Net=debug"` (`Apply_Level_Spec`), `max_field_value_length = 512`, `flush_every_n` batching, `async_overflow = "block" | "drop_newest"`, and `flush_interval_ms`.
+- **Diagnostics & disk safety:** Flight Recorder (`Set_Flight_Recorder` dumps last `N` `DEBUG`/`TRACE` entries on `ERROR`), SHA-256 hash chaining (`Set_Hash_Chaining`), sliding-window alerting (`Configure_Alert`), `mirror_levels`, `archive_format = "tgz" | "zst"` (safe `.tgz` fallback if `zstd` is missing), and `max_total_disk_mb` (`Enforce_Disk_Quota`).
+- **CLI tools (`alr exec -- gprbuild -p -P tools/tools.gpr`):**
+  - `tools/bin/chron-tail` — color `.jsonl` viewer (`--follow`, `--level`, `--logger`, `--req`, `--grep`, `--spawn` or TOML `[tail] auto_open = true`).
+  - `tools/bin/chron-log` + `tools/shell/chron.{sh,zsh}` — shell logging for `bash`/`zsh`/CI scripts (default `shell` prefix).
+
+---
+
 ## Directory Layout
 
 | Directory | Purpose |
@@ -385,7 +397,8 @@ ORDER BY ts DESC;
 | `src/driver/` | Formatters (`Plain`, `Json`, `Logfmt`), sinks, I/O dispatcher, `.tgz` archiver |
 | `data/configs/` | Compiler `.adc` pragmas and TOML templates |
 | `example/` | `src/main.adb` launcher and modular `example/src/app/demo_*.{ads,adb}` |
-| `tests/` | AUnit test harness (35 tests across 10 suites) |
+| `tools/` | CLI tools `chron-tail`, `chron-log` and `shell/chron.{sh,zsh}` helpers |
+| `tests/` | AUnit test harness (45 tests across 13 suites) |
 
 ---
 

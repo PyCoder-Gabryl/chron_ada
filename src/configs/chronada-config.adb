@@ -27,6 +27,7 @@ with ChronAda.IO;
 with ChronAda.Limiter;
 with ChronAda.Safety;
 with ChronAda.Sinks;
+with ChronAda.Tail_Launcher;
 with TOML;
 with TOML.File_IO;
 
@@ -504,6 +505,9 @@ package body ChronAda.Config is
          end;
       end if;
 
+      ChronAda.Archive.Set_Default_Format (ChronAda.Archive.Archive_Tgz);
+      ChronAda.Archive.Set_Max_Disk_Mb (0);
+
       if Root.Has ("file") and then Root.Get ("file").Kind = TOML.TOML_Table then
          Read_File_Section
            (File_Tbl  => Root.Get ("file"),
@@ -691,6 +695,21 @@ package body ChronAda.Config is
          end;
       end if;
 
+      ChronAda.Tail_Launcher.Set_Config (Auto_Open => False, Terminal => "");
+      if Root.Has ("tail") and then Root.Get ("tail").Kind = TOML.TOML_Table then
+         declare
+            Tail_Tbl  : constant TOML.TOML_Value := Root.Get ("tail");
+            Auto_Open : Boolean          := False;
+            Term_Name : Unbounded_String := Null_Unbounded_String;
+         begin
+            Read_Bool (Tail_Tbl, "auto_open", Auto_Open);
+            if Tail_Tbl.Has ("terminal") and then Tail_Tbl.Get ("terminal").Kind = TOML.TOML_String then
+               Term_Name := Tail_Tbl.Get ("terminal").As_Unbounded_String;
+            end if;
+            ChronAda.Tail_Launcher.Set_Config (Auto_Open, To_String (Term_Name));
+         end;
+      end if;
+
       Apply_Env_Level;
    end Apply_Parsed_Root;
 
@@ -869,6 +888,20 @@ package body ChronAda.Config is
 
       Apply_Parsed_Root (Result.Value);
       Snapshot_File (Path);
+      if ChronAda.Tail_Launcher.Get_Auto_Open
+        and then ChronAda.IO.Get_Mode /= Mode_Test
+        and then ChronAda.IO.Current_Log_Path'Length > 0
+      then
+         declare
+            Tail_Ok : Boolean := False;
+         begin
+            ChronAda.Tail_Launcher.Spawn_Tail
+              (Log_File => ChronAda.IO.Current_Log_Path,
+               Terminal => ChronAda.Tail_Launcher.Get_Terminal,
+               Ok       => Tail_Ok);
+            pragma Unreferenced (Tail_Ok);
+         end;
+      end if;
       Ok := True;
    exception
       when others =>

@@ -34,6 +34,8 @@ tests/obj/
 tests/bin/
 example/obj/
 example/bin/
+tools/obj/
+tools/bin/
 example/tests/obj/
 example/tests/bin/
 example/alire/
