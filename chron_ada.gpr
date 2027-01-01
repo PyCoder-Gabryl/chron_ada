@@ -171,6 +171,7 @@ library project Chron_ada is
    package Documentation is
    --  for Excluded_Project_Files use ("config/chron_ada_config.gpr");
    for Output_Dir ("html") use "doc/api";
+      for Resources_Dir ("html") use "doc/gnatdoc_html";
 end Documentation;
 
 package Language_Server is

@@ -14,7 +14,7 @@ alr install gnatdoc_bin
 ## 2. Konfiguracja w `*.gpr` (`package Documentation`)
 
 Szablony AMU (`project.gpr.tpl`, `library.gpr.tpl`) mają gotowy blok:
-* `Excluded_Project_Files` — wyklucza obce zależności (np. `ada_toml.gpr`),
+* `Excluded_Project_Files` — wyklucza lokalne podprojekty `.gpr` (względem katalogu projektu),
 * `Output_Dir ("html")` — ustawia wyjście na `doc/api`,
 * opcjonalne (zakomentowane): `Documentation_Pattern`, `Resources_Dir`, `Image_Dirs`.
 
@@ -29,6 +29,8 @@ Szablony AMU (`project.gpr.tpl`, `library.gpr.tpl`) mają gotowy blok:
 | `@exception` | Wyjątek zgłaszany przez podprogram | `--  @exception IO_Error Błąd zapisu.` |
 | `@field` | Opis pola rekordu | `--  @field Host Nazwa serwera.` |
 | `@value` | Opis wartości typu wyliczeniowego | `--  @value Info Komunikat informacyjny.` |
+| `@formal` | Opis parametru formalnego (generic) | `--  @formal Element_Type Typ elementów.` |
+| `@no_subprograms` | Pomija listę podprogramów w opisie | `--  @no_subprograms` |
 | `@exclude` | Ukrywa encję w dokumentacji API | `--  @exclude Wewnętrzny helper.` |
 
 ## 4. Przykład `.ads`
@@ -61,7 +63,9 @@ end Sample;
 
 ```text
 Uzupełnij komentarze w podanych plikach .ads pod gnatdoc:
-- dodaj krótkie opisy oraz tagi @param, @return, @exception, @field, @value;
+- dodaj krótkie opisy oraz tagi @param, @return, @exception, @field, @value, @formal;
+- komentarze umieszczaj ZAWSZE pod deklaracją (trailing comments, np. "--  Opis");
+- polskie znaki stosuj tylko w komentarzach, a wewnątrz napisów (stringów) w kodzie używaj czystego ASCII;
 - nie zmieniaj kodu ani kontraktów SPARK, zachowaj wcięcia 3 spacje i limit 120 znaków;
 - nie ruszaj plików .adb.
 ```

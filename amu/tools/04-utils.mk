@@ -244,12 +244,15 @@ doc:
 	if [ -z "$$_gd" ]; then \
 		printf "$(C_YELLOW)Brak narzędzia gnatdoc (opcjonalne). Zainstaluj globalnie: alr install gnatdoc_bin$(C_RESET)\n"; exit 0; \
 	fi; \
-	mkdir -p "$(WORK_DIR)/doc/api"; \
+	rm -rf "$(WORK_DIR)/doc/api" && rm -rf "$(WORK_DIR)/obj/debug/gnatdoc" "$(WORK_DIR)/obj/release/gnatdoc" && mkdir -p "$(WORK_DIR)/doc/api"; \
 	printf "$(C_BLUE)==> Generowanie dokumentacji API (gnatdoc) do %s/doc/api...$(C_RESET)\n" "$(WORK_DIR)"; \
 	if command -v alr >/dev/null 2>&1 && [ -f "$(WORK_DIR)/alire.toml" ]; then \
-		(cd "$(WORK_DIR)" && alr exec -- "$$_gd" -P "$(ACTIVE_GPR)" --output-dir=doc/api); \
+		(cd "$(WORK_DIR)" && alr exec -- "$$_gd" -gnatW8 -P "$(ACTIVE_GPR)" --output-dir=doc/api $(DOC_FLAGS)); \
 	else \
 		(cd "$(WORK_DIR)" && "$$_gd" -P "$(ACTIVE_GPR)" --output-dir=doc/api); \
+	fi && \
+	if [ -f "$(AMU_SCRIPTS_DIR)/ada-doc-highlight.py" ]; then \
+		python3 -B "$(AMU_SCRIPTS_DIR)/ada-doc-highlight.py" "$(WORK_DIR)/doc/api"; \
 	fi && \
 		printf "$(C_GREEN)==> Dokumentacja wygenerowana: %s/doc/api/index.html$(C_RESET)\n" "$(WORK_DIR)"
 

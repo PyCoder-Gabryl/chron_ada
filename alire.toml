@@ -52,7 +52,7 @@ ALIRE_HOST_OS.set = "macos"
 #  Instrukcja sprawdzania wersji systemu:
 #  1. Otwórz terminal i wpisz polecenie: sw_vers -productVersion
 #  2. Przepisz tylko pierwszą, główną liczbę (Major Version) do zmiennej poniżej.
-MACOSX_DEPLOYMENT_TARGET.set = "26.0"
+MACOSX_DEPLOYMENT_TARGET.set = "27.0"
 
 #  Poniższe ustawienia są specyficzne dla macOS ARM (M1/M2/M3).
 #  Przekazanie ścieżki SDK do każdej zewnętrznej zależności w C oraz linkera.

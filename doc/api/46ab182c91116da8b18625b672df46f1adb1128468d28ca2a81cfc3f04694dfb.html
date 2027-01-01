@@ -1,17 +1,13 @@
 <!DOCTYPE html>
 <html class=main>
-<link rel=stylesheet href=gnatdoc.css><body class=content><h1>ChronAda.Spans</h1><h2>Entities</h2><h3>Simple Types</h3><ul><li><a href=#b6f83acfb2ec63fe0061c967d0629b4b547bac4147aeaf7c3f3c8026385f74bf>Span_Type</a></ul><h3>Subprograms</h3><ul><li><a href=#533c58a4681ecca743890f595c1c7da944419d4b5cb1d46b01075537fd5af5e7>Finish</a><li><a href=#b26ebb89287e94a3d7dadf23a117ec9bc079bdb490e8eb9f1008303a6a015f56>Start_Span</a><li><a href=#4804895a5f348a89312c9c5b1a206c2e36f7771717f0288859d02ef8eb9c875f>Start_Span</a></ul><h2>Description</h2><p>============================================================================ PROJECT: chron_ada AUTHOR: PyCoder Gabryl LICENSE: Apache License 2.0 ============================================================================ DESCRIPTION: Spany czasu trwania (RAII oparte o Limited_Controlled) z monotonicznym zegarem Ada.Real_Time. Automatycznie logują koniec operacji z polem duration_ms również wtedy, gdy blok kodu zakończy się wyjątkiem. ============================================================================ PATH: src/core/chronada-spans.ads CREATED: 2026-12-30 ============================================================================<h4 id=533c58a4681ecca743890f595c1c7da944419d4b5cb1d46b01075537fd5af5e7>Finish</h4><pre class=ada-code-snippet><code>procedure Finish
-  (Self   : in out Span_Type;
-   Fields : in     Field_Array := No_Fields)
-</code></pre><h5>Parameters</h5><dl><dt>Self<dd><dt>Fields<dd></dl><h4 id=b6f83acfb2ec63fe0061c967d0629b4b547bac4147aeaf7c3f3c8026385f74bf>Span_Type</h4><pre class=ada-code-snippet><code>type Span_Type is limited private;
-</code></pre><h4 id=b26ebb89287e94a3d7dadf23a117ec9bc079bdb490e8eb9f1008303a6a015f56>Start_Span</h4><pre class=ada-code-snippet><code>function Start_Span
-  (Logger    : in Logger_Type;
-   Name      : in String;
-   Level     : in Level_Type := Level_Debug;
-   Log_Start : in Boolean    := False) return Span_Type
-</code></pre><h5>Parameters</h5><dl><dt>Logger<dd><dt>Name<dd><dt>Level<dd><dt>Log_Start<dd></dl><h5>Return Value</h5><dl><dd></dl><h4 id=4804895a5f348a89312c9c5b1a206c2e36f7771717f0288859d02ef8eb9c875f>Start_Span</h4><pre class=ada-code-snippet><code>function Start_Span
-  (Name        : in String;
-   Level       : in Level_Type := Level_Debug;
-   Log_Start   : in Boolean    := False;
-   Logger_Name : in String     := "") return Span_Type
-</code></pre><h5>Parameters</h5><dl><dt>Name<dd><dt>Level<dd><dt>Log_Start<dd><dt>Logger_Name<dd></dl><h5>Return Value</h5><dl><dd></dl>
+<link rel=stylesheet href=gnatdoc.css><body class=content><h1>ChronAda.Spans</h1><h2>Entities</h2><h3>Simple Types</h3><ul><li><a href=#b6f83acfb2ec63fe0061c967d0629b4b547bac4147aeaf7c3f3c8026385f74bf>Span_Type</a></ul><h3>Subprograms</h3><ul><li><a href=#533c58a4681ecca743890f595c1c7da944419d4b5cb1d46b01075537fd5af5e7>Finish</a><li><a href=#b26ebb89287e94a3d7dadf23a117ec9bc079bdb490e8eb9f1008303a6a015f56>Start_Span</a><li><a href=#4804895a5f348a89312c9c5b1a206c2e36f7771717f0288859d02ef8eb9c875f>Start_Span</a></ul><h2>Description</h2><p>Spany czasu trwania (RAII oparte o Limited_Controlled) z monotonicznym zegarem Ada.Real_Time. Automatycznie logują koniec operacji z polem duration_ms również wtedy, gdy blok kodu zakończy się wyjątkiem.</p><h4 id=533c58a4681ecca743890f595c1c7da944419d4b5cb1d46b01075537fd5af5e7>Finish</h4><pre class=ada-code-snippet><code><span class="k">procedure</span> Finish
+  (Self   : <span class="k">in</span> <span class="k">out</span> Span_Type;
+   Fields : <span class="k">in</span>     Field_Array := No_Fields)</code></pre><h5>Parameters</h5><dl><dt>Self<dd><dt>Fields<dd></dl><h4 id=b6f83acfb2ec63fe0061c967d0629b4b547bac4147aeaf7c3f3c8026385f74bf>Span_Type</h4><pre class=ada-code-snippet><code><span class="k">type</span> Span_Type <span class="k">is</span> <span class="k">limited</span> <span class="k">private</span>;</code></pre><h4 id=b26ebb89287e94a3d7dadf23a117ec9bc079bdb490e8eb9f1008303a6a015f56>Start_Span</h4><pre class=ada-code-snippet><code><span class="k">function</span> Start_Span
+  (Logger    : <span class="k">in</span> Logger_Type;
+   Name      : <span class="k">in</span> String;
+   Level     : <span class="k">in</span> Level_Type := Level_Debug;
+   Log_Start : <span class="k">in</span> Boolean    := False) <span class="k">return</span> Span_Type</code></pre><h5>Parameters</h5><dl><dt>Logger<dd><dt>Name<dd><dt>Level<dd><dt>Log_Start<dd></dl><h5>Return Value</h5><dl><dd></dl><h4 id=4804895a5f348a89312c9c5b1a206c2e36f7771717f0288859d02ef8eb9c875f>Start_Span</h4><pre class=ada-code-snippet><code><span class="k">function</span> Start_Span
+  (Name        : <span class="k">in</span> String;
+   Level       : <span class="k">in</span> Level_Type := Level_Debug;
+   Log_Start   : <span class="k">in</span> Boolean    := False;
+   Logger_Name : <span class="k">in</span> String     := <span class="s">""</span>) <span class="k">return</span> Span_Type</code></pre><h5>Parameters</h5><dl><dt>Name<dd><dt>Level<dd><dt>Log_Start<dd><dt>Logger_Name<dd></dl><h5>Return Value</h5><dl><dd></dl>

@@ -1,15 +1,11 @@
 <!DOCTYPE html>
 <html class=main>
-<link rel=stylesheet href=gnatdoc.css><body class=content><h1>ChronAda.Pure</h1><h2>Entities</h2><h3>Subprograms</h3><ul><li><a href=#8cbd4c458290a635467f7b8dc5f4e0e4c1c9218e48a1ecc4dccf0d85750cf907>Clamp_Level</a><li><a href=#1e1bc6bbc3a057ee703308ba8d51096060604c5165fd9c93be89683405a08196>Is_UTF8_Continuation</a><li><a href=#78917e8af397159cdf2ab9bbba2e7c489f2c6987cc04785c5e8605547fd4a720>Safe_UTF8_Cut</a><li><a href=#132fc8136ad40e8fd99b56ef8b586c8712439f7a80cef379db1f588131d772a9>Should_Emit_Basic</a></ul><h2>Description</h2><p>Ogranicza dowolną wartość całkowitą do zakresu Level_Type (0 .. 100).<h4 id=8cbd4c458290a635467f7b8dc5f4e0e4c1c9218e48a1ecc4dccf0d85750cf907>Clamp_Level</h4><pre class=ada-code-snippet><code>function Clamp_Level (Value : in Integer) return Level_Type
-</code></pre><h5>Parameters</h5><dl><dt>Value<dd></dl><h5>Return Value</h5><dl><dd></dl><h4 id=1e1bc6bbc3a057ee703308ba8d51096060604c5165fd9c93be89683405a08196>Is_UTF8_Continuation</h4><pre class=ada-code-snippet><code>function Is_UTF8_Continuation (Ch : in Character) return Boolean
-</code></pre><h5>Parameters</h5><dl><dt>Ch<dd></dl><h5>Return Value</h5><dl><dd></dl><h4 id=78917e8af397159cdf2ab9bbba2e7c489f2c6987cc04785c5e8605547fd4a720>Safe_UTF8_Cut</h4><pre class=ada-code-snippet><code>function Safe_UTF8_Cut
-  (Text     : in String;
-   Last_Idx : in Natural) return Natural
-</code></pre><h5>Parameters</h5><dl><dt>Text<dd><dt>Last_Idx<dd></dl><h5>Return Value</h5><dl><dd></dl><h4 id=132fc8136ad40e8fd99b56ef8b586c8712439f7a80cef379db1f588131d772a9>Should_Emit_Basic</h4><pre class=ada-code-snippet><code>function Should_Emit_Basic
-  (Focused          : in Boolean;
-   In_Focus_Subtree : in Boolean;
-   Allow_Critical   : in Boolean;
-   Muted            : in Boolean;
-   Level            : in Level_Type;
-   Min_Level        : in Level_Type) return Boolean
-</code></pre><h5>Parameters</h5><dl><dt>Focused<dd><dt>In_Focus_Subtree<dd><dt>Allow_Critical<dd><dt>Muted<dd><dt>Level<dd><dt>Min_Level<dd></dl><h5>Return Value</h5><dl><dd></dl>
+<link rel=stylesheet href=gnatdoc.css><body class=content><h1>ChronAda.Pure</h1><h2>Entities</h2><h3>Subprograms</h3><ul><li><a href=#8cbd4c458290a635467f7b8dc5f4e0e4c1c9218e48a1ecc4dccf0d85750cf907>Clamp_Level</a><li><a href=#1e1bc6bbc3a057ee703308ba8d51096060604c5165fd9c93be89683405a08196>Is_UTF8_Continuation</a><li><a href=#78917e8af397159cdf2ab9bbba2e7c489f2c6987cc04785c5e8605547fd4a720>Safe_UTF8_Cut</a><li><a href=#132fc8136ad40e8fd99b56ef8b586c8712439f7a80cef379db1f588131d772a9>Should_Emit_Basic</a></ul><h2>Description</h2><p>Ogranicza dowolną wartość całkowitą do zakresu Level_Type (0 .. 100).<h4 id=8cbd4c458290a635467f7b8dc5f4e0e4c1c9218e48a1ecc4dccf0d85750cf907>Clamp_Level</h4><pre class=ada-code-snippet><code><span class="k">function</span> Clamp_Level (Value : <span class="k">in</span> Integer) <span class="k">return</span> Level_Type</code></pre><h5>Parameters</h5><dl><dt>Value<dd></dl><h5>Return Value</h5><dl><dd></dl><h4 id=1e1bc6bbc3a057ee703308ba8d51096060604c5165fd9c93be89683405a08196>Is_UTF8_Continuation</h4><pre class=ada-code-snippet><code><span class="k">function</span> Is_UTF8_Continuation (Ch : <span class="k">in</span> Character) <span class="k">return</span> Boolean</code></pre><h5>Parameters</h5><dl><dt>Ch<dd></dl><h5>Return Value</h5><dl><dd></dl><h4 id=78917e8af397159cdf2ab9bbba2e7c489f2c6987cc04785c5e8605547fd4a720>Safe_UTF8_Cut</h4><pre class=ada-code-snippet><code><span class="k">function</span> Safe_UTF8_Cut
+  (Text     : <span class="k">in</span> String;
+   Last_Idx : <span class="k">in</span> Natural) <span class="k">return</span> Natural</code></pre><h5>Parameters</h5><dl><dt>Text<dd><dt>Last_Idx<dd></dl><h5>Return Value</h5><dl><dd></dl><h4 id=132fc8136ad40e8fd99b56ef8b586c8712439f7a80cef379db1f588131d772a9>Should_Emit_Basic</h4><pre class=ada-code-snippet><code><span class="k">function</span> Should_Emit_Basic
+  (Focused          : <span class="k">in</span> Boolean;
+   In_Focus_Subtree : <span class="k">in</span> Boolean;
+   Allow_Critical   : <span class="k">in</span> Boolean;
+   Muted            : <span class="k">in</span> Boolean;
+   Level            : <span class="k">in</span> Level_Type;
+   Min_Level        : <span class="k">in</span> Level_Type) <span class="k">return</span> Boolean</code></pre><h5>Parameters</h5><dl><dt>Focused<dd><dt>In_Focus_Subtree<dd><dt>Allow_Critical<dd><dt>Muted<dd><dt>Level<dd><dt>Min_Level<dd></dl><h5>Return Value</h5><dl><dd></dl>

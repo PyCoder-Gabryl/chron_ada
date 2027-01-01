@@ -1,0 +1,258 @@
+/*  ============================================================================
+ *  AMU Modern Documentation Theme for GNATdoc (Light + Auto Dark Mode)
+ *  ============================================================================ */
+
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Tryb jasny (Light) */
+  --bg-main: #ffffff;
+  --bg-side: #f8fafc;
+  --bg-card: #f8fafc;
+  --bg-entity-h4: #f1f5f9;
+  --border-color: #e2e8f0;
+  --border-accent: #0284c7;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --link-color: #0284c7;
+  --link-hover: #0369a1;
+  --badge-bg: #e0f2fe;
+  --badge-text: #0369a1;
+  --target-highlight: #e0f2fe;
+
+  /* Kolorowanie kodu Ada (Light) */
+  --hl-kw: #7c3aed;      /* Fiolet: słowa kluczowe */
+  --hl-str: #059669;     /* Zielony: stringi */
+  --hl-comm: #64748b;    /* Szary kursywa: komentarze */
+  --hl-num: #d97706;     /* Bursztynowy: liczby */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Tryb ciemny (Dark) */
+    --bg-main: #0f172a;
+    --bg-side: #0b1120;
+    --bg-card: #1e293b;
+    --bg-entity-h4: #1e293b;
+    --border-color: #334155;
+    --border-accent: #38bdf8;
+    --text-main: #f1f5f9;
+    --text-muted: #94a3b8;
+    --link-color: #38bdf8;
+    --link-hover: #7dd3fc;
+    --badge-bg: #0c4a6e;
+    --badge-text: #7dd3fc;
+    --target-highlight: #1e3a5f;
+
+    /* Kolorowanie kodu Ada (Dark) */
+    --hl-kw: #c084fc;
+    --hl-str: #34d399;
+    --hl-comm: #94a3b8;
+    --hl-num: #fbbf24;
+  }
+}
+
+html {
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--text-main);
+  background-color: var(--bg-main);
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-main);
+  color: var(--text-main);
+}
+
+html.main { height: 100%; }
+body.main { display: flex; height: 100%; overflow: hidden; }
+
+/* Panel boczny */
+.side-navigation {
+  border-right: 1px solid var(--border-color);
+  padding: 1rem 1.25rem;
+  background-color: var(--bg-side);
+  display: flex;
+  min-width: 270px;
+}
+
+.side-navigation > .tab-bar {
+  display: flex;
+  writing-mode: vertical-lr;
+  margin: 1.5em .75em 0 0;
+}
+
+.side-navigation > .tab-bar > .tab {
+  rotate: 180deg;
+  padding: .5em .75em;
+  margin: .25em 0;
+  font-weight: 600;
+  border-radius: 4px;
+}
+
+.side-navigation > .tab-bar > .tab > a {
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.side-navigation > .tab-bar > .tab > a:hover {
+  color: var(--link-hover);
+}
+
+.side-navigation > .content-column {
+  overflow-y: auto;
+  width: 100%;
+}
+
+.side-navigation h2 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-top: .5rem;
+  margin-bottom: .75rem;
+  padding-bottom: .4rem;
+  border-bottom: 2px solid var(--border-accent);
+}
+
+.side-navigation ul {
+  padding: 0;
+  list-style: none;
+}
+
+.side-navigation ul > li {
+  margin: .35rem 0;
+}
+
+.side-navigation ul > li > a {
+  color: var(--link-color);
+  text-decoration: none;
+  display: block;
+  padding: .2rem .4rem;
+  border-radius: 4px;
+  transition: all .15s ease;
+}
+
+.side-navigation ul > li > a:hover {
+  color: var(--link-hover);
+  background-color: var(--badge-bg);
+}
+
+/* Dokument glowny */
+.document-content {
+  flex: auto;
+  background: var(--bg-main);
+}
+
+iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.content {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 2rem 2.5rem;
+}
+
+h1 {
+  font-size: 1.85rem;
+  color: var(--border-accent);
+  margin-top: 0;
+  padding-bottom: .6rem;
+  border-bottom: 2px solid var(--border-color);
+}
+
+h2 {
+  font-size: 1.35rem;
+  color: var(--text-main);
+  margin-top: 1.8rem;
+  margin-bottom: .75rem;
+}
+
+h3 {
+  font-size: 1.1rem;
+  color: var(--text-muted);
+  margin-top: 1.25rem;
+}
+
+h4 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  padding: .45rem .85rem;
+  margin-top: 1.5rem;
+  margin-bottom: .5rem;
+  background-color: var(--bg-entity-h4);
+  border-left: 4px solid var(--border-accent);
+  border-radius: 0 4px 4px 0;
+}
+
+h4:target {
+  background-color: var(--target-highlight);
+  border-left-color: var(--border-accent);
+  transition: background-color .3s ease;
+}
+
+h5 {
+  font-size: .95rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  margin-top: 1rem;
+  margin-bottom: .4rem;
+}
+
+/* Bloki kodu Ada */
+.ada-code-snippet {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  border: 1px solid var(--border-color);
+  border-left: 3px solid var(--border-accent);
+  border-radius: 6px;
+  background-color: var(--bg-card);
+  margin: .6rem 0 1.2rem;
+  padding: .85rem 1.1rem;
+  overflow-x: auto;
+  line-height: 1.5;
+}
+
+/* Kolorowanie skladni */
+.ada-code-snippet .k { color: var(--hl-kw); font-weight: 700; }
+.ada-code-snippet .s { color: var(--hl-str); }
+.ada-code-snippet .c { color: var(--hl-comm); font-style: italic; }
+.ada-code-snippet .n { color: var(--hl-num); font-weight: 600; }
+
+/* Parametry i pola (badge look) */
+dl {
+  margin: .4rem 0 1rem 1rem;
+}
+
+dt {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  background-color: var(--badge-bg);
+  color: var(--badge-text);
+  padding: .15rem .5rem;
+  border-radius: 4px;
+  margin-top: .4rem;
+}
+
+dd {
+  margin: .25rem 0 .6rem 1.25rem;
+  color: var(--text-main);
+}
+
+a {
+  color: var(--link-color);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--link-hover);
+  text-decoration: underline;
+}
